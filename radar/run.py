@@ -4,7 +4,7 @@ import json
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from .common import *
-from . import sources, wiki, topics as tp, score as sc, llm, alerts, render
+from . import sources, wiki, topics as tp, score as sc, llm, alerts, render, history
 from .detect import seasonal, anomaly, dense
 
 def buffer_mentions(state, fresh, hours=60):
@@ -51,8 +51,8 @@ def main():
     tp.link_queries(ms, qcache)
     base = baskets(cfg, st); keep = set(base.values())
     qids = {c[4] for c in cand} | {m.qid for m in ms if m.qid} | keep
-    stale = [q for q in qids if q and (q not in ents or ents[q].get("v") != 2 or ents[q].get("t", "") < day(now() - timedelta(days=21)))]
-    for q, v in wiki.describe(stale, cfg["wiki_langs"]).items(): ents[q] = {**v, "v": 2, "t": day(now()), "keep": q in keep}
+    stale = [q for q in qids if q and (q not in ents or ents[q].get("v") != 3 or ents[q].get("t", "") < day(now() - timedelta(days=21)))]
+    for q, v in wiki.describe(stale, cfg["wiki_langs"]).items(): ents[q] = {**v, "v": 3, "t": day(now()), "keep": q in keep}
     T = tp.build(ms, cand, ents)
     # кому тянем годовую историю
     pri = sorted((t for t in T.values() if t["qid"] in ents), key=lambda t: -(len({m.geo or m.source for m in t["mentions"]}) * 2 + t["wiki_langs"] * 1.5 + min(6, t["wiki_ratio"])))
@@ -66,7 +66,7 @@ def main():
         e = ents.get(t["qid"])
         if not t["label"] or e: t["label"] = (e or {}).get("en") or t["label"] or (e or {}).get("ru") or t["id"]
         if norm(t["label"]) in {norm(x) for x in cfg["mute"]}: continue
-        t["ru"] = (e or {}).get("ru", ""); t["desc"] = (e or {}).get("desc", "")
+        t["ru"] = (e or {}).get("ru", ""); t["desc"] = (e or {}).get("desc", ""); t["dru"] = (e or {}).get("dru", "")
         t["died"] = bool(e and e["died"] > day(now() - timedelta(days=20)))
         t["niche"] = sc.classify(t, e, cfg)
         if not t["mentions"] and t["qid"] not in ser: continue
@@ -118,6 +118,7 @@ def main():
     st["alerts"] = alerts.run(out, nic, st, cfg)
     log("темы:", len(out), "| ИИ:", ai, "| алерты:", st["alerts"])
     for t in out[:15]: log(f"  {t['hype']:5.1f} {t['glob']:5.1f} {t['verdict']:9s} {t['niche']:10s} {t['label'][:44]:44s} стран {len(t['geos'])} языков {len(t['langs'])} {sorted(t['families'])}")
+    history.tidy_year(cfg)
     render.write(out, nic, ser, ents, health, st, end, ai, cfg)
     qk = {f"{m.lang}|{norm(m.title)}" for m in ms}
     st["queries"] = {k: v for k, v in qcache.items() if k in qk}

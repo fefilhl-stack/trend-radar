@@ -121,6 +121,29 @@ def year(cfg, langs=("en", "de", "fr", "es", "ja", "ru", "it", "pt"), n_days=360
     for r in good: log(r["peak"], r["label"], "|", r["niche"], "| языков", r["langs"], "| просмотров", r["views"])
     return good
 
+def tidy_year(cfg):
+    """Доводит годовой список до читаемого вида: русские описания, добор пропавших рядов, один сюжет — одна строка."""
+    yr = load_state("year_v3", None)
+    if not yr or yr.get("tidy") == 1: return
+    E = wiki.describe([r["qid"] for r in yr["biz"]], cfg["wiki_langs"]); ds = days_back(yr["end"], 365); langs = {"en", "de", "fr", "es", "ja", "ru", "it", "pt"}
+    for r in yr["biz"]:
+        e = E.get(r["qid"])
+        if not e: continue
+        r["ru"], r["dru"], r["en_title"] = e["ru"], e["dru"], e["links"].get("en", "")
+        # пик ряда заметно меньше дневного топа — часть языков не скачалась или статью переименовали
+        low = lambda: max(r["series"]) < .5 * r["views"] / r["langs"] ** .5
+        if low():
+            st = {}; wiki.load_series({r["qid"]: e}, st, yr["end"], 365, langs); r["series"] = [sum(s.get(d, 0) for s in st[r["qid"]].values()) for d in ds]
+            r["part"] = low()
+    G = wiki.link_graph([r["en_title"] for r in yr["biz"] if r.get("en_title")]); pk = lambda r: r["series"].index(max(r["series"]))
+    lead = []
+    for r in sorted(yr["biz"], key=lambda r: -max(r["series"])):
+        t = r.get("en_title")
+        p = next((l for l in lead if t and abs(pk(l) - pk(r)) <= 4 and (l["en_title"] in G.get(t, ()) or t in G.get(l["en_title"], ()))), None)
+        if p: r["dup"] = True; p.setdefault("rel", []).append(r["ru"] or r["label"])
+        elif t: lead.append(r)
+    yr["tidy"] = 1; save_state("year_v3", yr); log("год: сюжетов", len(lead), "из", len(yr["biz"]), "| неполных рядов", sum(bool(r.get("part")) for r in yr["biz"]))
+
 if __name__ == "__main__":
     c = load_config()
     if "backtest" in sys.argv[1:]: backtest(c)

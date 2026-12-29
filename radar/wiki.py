@@ -112,7 +112,7 @@ def describe(qids, langs):
             lb = {k: v["value"] for k, v in e.get("labels", {}).items()}; sl = {k[:-4]: v["title"] for k, v in e.get("sitelinks", {}).items() if k.endswith("wiki")}
             clean = lambda s: re.sub(r"\s*[(（].*?[)）]$", "", s)      # у многих персон имя лежит только в «mul» (общее для всех языков)
             out[q] = {"en": lb.get("en") or lb.get("mul") or clean(sl.get("en") or next(iter(sl.values()), "")), "ru": lb.get("ru") or clean(sl.get("ru", "")),
-                      "desc": e.get("descriptions", {}).get("en", {}).get("value", ""), "types": ids("P31"), "died": died[0] if died else "",
+                      "desc": e.get("descriptions", {}).get("en", {}).get("value", ""), "dru": e.get("descriptions", {}).get("ru", {}).get("value", ""), "types": ids("P31"), "died": died[0] if died else "",
                       "links": sl}
     qs = list(dict.fromkeys(qids))
     for _, r in pmap(one, [qs[i:i + 25] for i in range(0, len(qs), 25)], 3):
