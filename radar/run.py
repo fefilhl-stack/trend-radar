@@ -57,6 +57,7 @@ def main():
     # кому тянем годовую историю
     pri = sorted((t for t in T.values() if t["qid"] in ents), key=lambda t: -(len({m.geo or m.source for m in t["mentions"]}) * 2 + t["wiki_langs"] * 1.5 + min(6, t["wiki_ratio"])))
     want = {t["qid"] for t in pri[: cfg["detect"]["max_topics"]]} | (keep & set(ents))
+    want |= {t["qid"] for t in T.values() if t["qid"] in ents and len({m.geo for m in t["mentions"] if m.geo}) >= 2}       # тему ищут в двух странах — история нужна
     want |= {q for q, h in st.get("topics", {}).items() if q in ents and h.get("last", "") >= day(now() - timedelta(days=10))}
     wiki.load_series({q: ents[q] for q in want}, ser, end, cfg["detect"]["history_days"], set(cfg["series_langs"]))
     for q in [q for q in ser if q not in want]: del ser[q]
@@ -113,7 +114,7 @@ def main():
         if a.get("niche"): t["niche"] = a["niche"]
         if a: t["hype"] = round(t["hype"] * (.75 + .05 * a["hype"]), 1)       # ИИ двигает индекс в пределах −25…+25 %
     out.sort(key=lambda t: -t["hype"])
-    nic = niche_index(out, ser, base, end, st, cfg)
+    nic = niche_index(out, ser, ents, base, end, st, cfg)
     remember(out, st, end)
     st["alerts"] = alerts.run(out, nic, st, cfg)
     log("темы:", len(out), "| ИИ:", ai, "| алерты:", st["alerts"])
@@ -134,15 +135,16 @@ def heads(t, n=6):
             if k and k not in seen: seen.add(k); res.append(c)
     return res[:n]
 
-def niche_index(out, ser, base, end, st, cfg):
+def niche_index(out, ser, ents, base, end, st, cfg):
     """Жар ниши = аномалия её статей-индикаторов + сумма хайпа тем внутри."""
     res, H = [], st.setdefault("niches", {}); ds = days_back(end, cfg["detect"]["history_days"])
     for k, n in cfg["niches"].items():
         if not n["business"]: continue
-        tot = [0.0] * len(ds)
+        tot, lead = [0.0] * len(ds), None
         for t in n["basket"]:
             s = ser.get(base.get(t, ""), {}); x = [sum(l.get(d, 0) for l in s.values()) for d in ds]
             med = sorted(x)[len(x) // 2] or 1
+            if any(x) and ((r := anomaly(x, None, cfg["detect"]["window"], 0))["ratio"] > (lead[1] if lead else 1)): lead = [ents.get(base.get(t, ""), {}).get("ru") or t, r["ratio"]]
             tot = [a + b / med for a, b in zip(tot, x)]           # каждую статью приводим к своей медиане, чтобы гиганты не давили
         a = anomaly(tot, None, cfg["detect"]["window"], 0) if any(tot) else {"ratio": 1, "z": 0, "phase": "нет данных", "accel": 0}
         mine = [t for t in out if t["niche"] == k and t["verdict"] in ("global", "candidate", "local", "niche")]
@@ -152,7 +154,7 @@ def niche_index(out, ser, base, end, st, cfg):
         for d in sorted(h)[:-120]: del h[d]
         prev = [v for d, v in sorted(h.items())[-8:-1]]
         res.append({"id": k, "name": n["name"], "heat": round(heat, 1), "delta": round(heat - sum(prev) / len(prev), 1) if len(prev) >= 3 else None, "ratio": a["ratio"],
-                    "phase": a["phase"], "topics": [t["name"] for t in mine[:4] if t["hype"] >= 15], "n": len(mine), "series": [round(v, 2) for v in tot]})
+                    "phase": a["phase"], "top": lead, "topics": [t["name"] for t in mine[:4] if t["hype"] >= 20], "n": len(mine), "series": [round(v, 2) for v in tot]})
     return sorted(res, key=lambda r: -r["heat"])
 
 def math_log2(v):

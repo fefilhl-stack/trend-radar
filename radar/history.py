@@ -10,6 +10,9 @@ from . import wiki
 from .detect import anomaly, is_spike, dense
 from .score import classify
 
+# исторические события всплывают в годовщины — к хайпу года не относятся
+OLD = re.compile(r"\b(1[0-9]{3}|200\d|201\d)\b.*(attack|war|conflict|hijack|invasion|crash|military)|(attack|war|conflict|hijack|invasion|crash).*\b(1[0-9]{3}|200\d|201\d)\b", re.I)
+
 def first_alerts(series, days, cfg):
     """Дни, когда сработало бы правило: общий всплеск + минимум 3 языка (или все, если их меньше)."""
     mv = cfg["detect"]["min_views"]; X = {l: dense(s, days) for l, s in series.items() if s}
@@ -101,7 +104,7 @@ def year(cfg, langs=("en", "de", "fr", "es", "ja", "ru", "it", "pt"), n_days=360
     rows.sort(key=lambda r: -r["views"]); top100 = [r for r in rows if r["langs"] >= 3][:100]
     # страны на чемпионате мира — не геополитика; нарицательные слова из одного языка — случайность; каждой нише своя квота
     country = re.compile(r"\b(country|sovereign state|island state|constituent country|republic) (in|comprising|of|on)\b|overseas|^(island )?(country|state)\b", re.I)
-    old = re.compile(r"\b(1[0-9]{3}|200\d|201\d)\b.*(attack|war|conflict|hijack|invasion|crash)|(attack|war|conflict|hijack|invasion|crash).*\b(1[0-9]{3}|200\d|201\d)\b", re.I)
+    old = OLD
     pool = [r for r in rows if cfg["niches"][r["niche"]]["business"] and not r["yearly"] and not country.search(r["desc"]) and not old.search(r["desc"])
             and not (r["langs"] == 1 and r["label"] == r["label"].lower()) and not (r["niche"] == "geopolitics" and r["langs"] < 3)]
     quota, biz = defaultdict(int), []
@@ -124,10 +127,10 @@ def year(cfg, langs=("en", "de", "fr", "es", "ja", "ru", "it", "pt"), n_days=360
 def tidy_year(cfg):
     """Доводит годовой список до читаемого вида: русские описания, добор пропавших рядов, один сюжет — одна строка."""
     yr = load_state("year_v3", None)
-    if not yr or yr.get("tidy") == 1: return
+    if not yr or yr.get("tidy") == 2: return
     E = wiki.describe([r["qid"] for r in yr["biz"]], cfg["wiki_langs"]); ds = days_back(yr["end"], 365); langs = {"en", "de", "fr", "es", "ja", "ru", "it", "pt"}
     for r in yr["biz"]:
-        e = E.get(r["qid"])
+        r.pop("rel", None); r["dup"] = bool(OLD.search(r["desc"])); e = E.get(r["qid"])
         if not e: continue
         r["ru"], r["dru"], r["en_title"] = e["ru"], e["dru"], e["links"].get("en", "")
         # пик ряда заметно меньше дневного топа — часть языков не скачалась или статью переименовали
@@ -137,12 +140,12 @@ def tidy_year(cfg):
             r["part"] = low()
     G = wiki.link_graph([r["en_title"] for r in yr["biz"] if r.get("en_title")]); pk = lambda r: r["series"].index(max(r["series"]))
     lead = []
-    for r in sorted(yr["biz"], key=lambda r: -max(r["series"])):
+    for r in sorted((r for r in yr["biz"] if not r["dup"]), key=lambda r: -max(r["series"])):
         t = r.get("en_title")
         p = next((l for l in lead if t and abs(pk(l) - pk(r)) <= 4 and (l["en_title"] in G.get(t, ()) or t in G.get(l["en_title"], ()))), None)
         if p: r["dup"] = True; p.setdefault("rel", []).append(r["ru"] or r["label"])
         elif t: lead.append(r)
-    yr["tidy"] = 1; save_state("year_v3", yr); log("год: сюжетов", len(lead), "из", len(yr["biz"]), "| неполных рядов", sum(bool(r.get("part")) for r in yr["biz"]))
+    yr["tidy"] = 2; save_state("year_v3", yr); log("год: сюжетов", len(lead), "из", len(yr["biz"]), "| неполных рядов", sum(bool(r.get("part")) for r in yr["biz"]))
 
 if __name__ == "__main__":
     c = load_config()

@@ -79,7 +79,7 @@ function seg(id,opts,key,cb){const r=$(id);r.replaceChildren(...opts.map(([v,l])
 const biz=t=>D.nicheNames[t.niche]?.[1];
 const kn=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' млн':n>=1e4?Math.round(n/1e3)+' тыс.':n>=1e3?(n/1e3).toFixed(1).replace('.',',')+' тыс.':fmt(n);
 const ds=d=>d.getUTCDate()+' '+M[d.getUTCMonth()];let uid=0;
-function spark(t){if(!t.s||!t.a)return E('span',{class:'cap'},'нет статьи в Википедии');return E('div',{},E('div',{class:'cap',style:'white-space:nowrap'},t.a.base<60?'с нуля':kn(t.a.base),' → ',E('b',{style:'color:var(--ink)'},kn(t.s[t.s.length-1]))),area(t.s.slice(-60),132,26))}
+function spark(t){if(!t.s||!t.a)return E('span',{class:'cap'},'истории просмотров нет');return E('div',{},E('div',{class:'cap',style:'white-space:nowrap'},t.a.base<60?'с нуля':kn(t.a.base),' → ',E('b',{style:'color:var(--ink)'},kn(t.s[t.s.length-1]))),area(t.s.slice(-60),132,26))}
 function area(x,w,h){const m=Math.max(...x)||1,g=S('svg',{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:'none','aria-hidden':'true',style:`width:${w==132?'132px':'100%'};height:${h}px;display:block`}),id='a'+uid++;grad(g,id,2,h);const p=x.map((v,i)=>(i/(x.length-1)*w).toFixed(1)+' '+(h-v/m*(h-3)).toFixed(1)).join('L');
  g.append(S('path',{d:`M0 ${h}L${p}L${w} ${h}Z`,fill:`url(#${id})`}),S('path',{d:'M'+p,fill:'none',stroke:'var(--stroke)','stroke-width':1.1,'vector-effect':'non-scaling-stroke'}));return g}
 function daily(t){const box=E('div',{class:'plot'}),n=Math.min(60,t.s.length),x=t.s.slice(-n),b=t.a.base,d0=addD(D.end,-(n-1));
@@ -109,7 +109,7 @@ function list(){let r=D.topics.filter(t=>st.scope=='all'||biz(t));if(st.kind=='g
  $('#list').replaceChildren(...(sh.length?sh.map(row):[E('div',{class:'empty'},'Сейчас нет тем, которые проходят порог глобальности. Посмотрите все сигналы или вернитесь после следующего запуска.')]),rest>0&&!st.more?E('div',{class:'more'},E('button',{type:'button',onclick:()=>{st.more=1;list()}},`Показать ещё ${rest} ${pl(rest,'слабый сигнал','слабых сигнала','слабых сигналов')}`)):'')}
 function axis(n,end){const d0=addD(end,-(n-1)),o=[];for(let i=0;i<n;i++){const d=new Date(+d0+i*864e5);if(d.getUTCDate()==1)o.push([i/(n-1),d.getUTCMonth()])}return o}
 function lanes(){const y=st.mode=='year'&&D.year,el=$('#lanes');let rows,end,n;
- if(y){end=D.year.end;rows=D.year.rows.map(r=>({name:r.ru||r.label,desc:r.dru||r.desc||'',s:r.series,rel:r.rel||[],part:r.part}))}
+ if(y){end=D.year.end;rows=D.year.rows.map(r=>({name:(r.ru||r.label).replace(/^./,c=>c.toUpperCase()),desc:r.dru||r.desc||'',s:r.series,rel:r.rel||[],part:r.part}))}
  else{end=D.end;rows=D.topics.filter(t=>t.s&&(st.scope=='all'||biz(t))&&t.verdict!='calendar'&&(t.a?.ratio||0)>=2).slice(0,25).map(t=>({name:t.name,desc:t.dru||t.why||'',s:t.s.slice(-90),rel:t.rel}))}
  $('#yT').textContent=y?'Что взлетало в 2026 году':'Что взлетело за последние три месяца';
  $('#ySub').textContent=(y?`Радар сам нашёл эти темы, перебрав самые читаемые статьи Википедии за каждый день года в 8 языках. `:'')+'Каждая строка — одна тема, по порядку пиков. Высота волны показывает, как менялся интерес внутри темы, а число справа — сколько раз статью открыли в самый горячий день. По числам темы и сравнивайте.';
@@ -123,7 +123,7 @@ function lanes(){const y=st.mode=='year'&&D.year,el=$('#lanes');let rows,end,n;
   return E('div',{class:'lane'},E('div',{},E('b',{},r.name),r.desc?E('small',{},r.desc):null,r.rel.length?E('small',{},'Вместе с: '+r.rel.slice(0,3).join(', ')):null),w,E('div',{class:'pk'},E('b',{},(r.part?'от ':'')+kn(r.mx)),E('small',{},dm(new Date(+d0+r.i*864e5))),E('div',{class:'meter'},E('i',{style:`width:${Math.max(2,r.mx/gm*100)}%`}))))}),head(),
   all>20?E('div',{class:'more'},E('button',{type:'button',onclick:()=>{st.all=!st.all;lanes()}},st.all?'Оставить 20 самых крупных':`Показать все ${all}`)):'')}
 function drawN(){const r=[...D.niches].sort((a,b)=>b.ratio-a.ratio);$('#niches').replaceChildren(...r.map(n=>{const p=Math.round((n.ratio-1)*100),w=Math.min(1,Math.abs(p)/(p>0?100:50))*(p>0?66.67:33.33),flat=Math.abs(p)<5;
-  return E('div',{class:'nr'},E('b',{},n.name),E('div',{class:'dv'},E('i',{style:p>=0?`left:33.33%;width:${w}%;background:var(${flat?'--ink3':'--hi'});border-radius:0 3px 3px 0`:`right:66.67%;width:${w}%;background:var(${flat?'--ink3':'--bar'});border-radius:3px 0 0 3px`})),E('div',{class:'r'},flat?'как обычно':(p>0?'+':'−')+Math.abs(p)+' %'),E('div',{class:'q'},n.topics.length?'Горит: '+n.topics.join(', '):'горячих тем нет'))}));
+  return E('div',{class:'nr'},E('b',{},n.name),E('div',{class:'dv'},E('i',{style:p>=0?`left:33.33%;width:${w}%;background:var(${flat?'--ink3':'--hi'});border-radius:0 3px 3px 0`:`right:66.67%;width:${w}%;background:var(${flat?'--ink3':'--bar'});border-radius:3px 0 0 3px`})),E('div',{class:'r'},flat?'норма':(p>0?'+':'−')+Math.abs(p)+' %'),E('div',{class:'q'},[n.top&&p>=15?`Тянет вверх: ${n.top[0]} (×${n.top[1].toFixed(1).replace('.',',')})`:null,n.topics.length?'Заметные темы: '+n.topics.join(', '):null].filter(Boolean).join('. ')||'без событий'))}));
  if(D.baskets)$('#basket').replaceChildren(...Object.entries(D.baskets).map(([k,v])=>E('p',{},E('b',{},D.nicheNames[k][0]+': '),v.join(', ')+'.')))}
 function proof(){const b=D.backtest;if(!b)return;$('#proof').hidden=false;
  const c=b.control,miss=b.testable-b.caught,no=b.total-b.testable,parts=[[b.early,'поймал заранее','--bar'],[b.caught-b.early,'поймал в неделю пика','--lo'],[miss,'пропустил','--mid'],[no,'нельзя проверить: нет статьи','--line']];
@@ -135,6 +135,6 @@ function init(){const g=new Date(D.generated),z=new Date(+g+5*36e5),G=D.topics.f
  seg('#scope',[['biz','Бизнес, технологии, мир'],['all','Всё, включая спорт и кино']],'scope',()=>{list();lanes()});seg('#kind',[['all','Все сигналы'],['global','Глобальные и кандидаты']],'kind',list);
  if(D.year)seg('#mode',[['year','Весь 2026 год'],['now','Последние три месяца']],'mode',()=>{st.all=0;lanes()});
  $('#health').replaceChildren(...Object.entries(D.health).map(([k,h])=>E('li',{},`${h.ok?'✓':h.ok===null?'○':'✕'} ${SRC[k]||k}: ${h.ok?h.n:h.ok===null?'не подключён':'сбой'}`)),E('li',{},(D.ai.startsWith('включ')?'✓':'○')+' ИИ-слой: '+D.ai));
- list();lanes();drawN();proof();let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!=w){w=innerWidth;drawRidge();drawN()}})}
+ list();lanes();drawN();proof();const f=document.querySelector('details.t');if(f)f.open=true;let w=innerWidth;addEventListener('resize',()=>{if((innerWidth<720)!=(w<720))lanes();w=innerWidth})}
 init();
 </script></body></html>
