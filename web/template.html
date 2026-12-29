@@ -20,7 +20,7 @@ h2{font-size:23px;letter-spacing:-.015em;margin:0 0 4px;font-weight:750}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:var(--accent)}
-.list{border-top:1px solid var(--line)}
+  .hd{display:grid;grid-template-columns:30px minmax(0,1fr) 132px 92px 92px;gap:14px;align-items:end;padding:0 4px 8px;font-size:13px;line-height:1.3;color:var(--ink2)}.list{border-top:1px solid var(--line)}
 details.t{border-bottom:1px solid var(--line)}
 details.t summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) 132px 92px 92px;gap:14px;align-items:center;padding:13px 4px}
 summary::-webkit-details-marker{display:none}details.t summary:hover{background:color-mix(in srgb,var(--chip) 60%,transparent)}
@@ -51,13 +51,13 @@ td.r,th.r{text-align:right;white-space:nowrap;padding-left:14px;font-variant-num
 .more2{margin-top:16px}.more2>summary{cursor:pointer;color:var(--accent);font-size:15px;padding:6px 0}.more2 p{font-size:14px;color:var(--ink2);margin:6px 0}
 @media(max-width:720px){.lane,.lh{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.lane .g{grid-column:1/-1;grid-row:2}.lh>div:nth-child(1),.lh>div:nth-child(3){display:none}.lh>div:nth-child(2){grid-column:1/-1}.lane .pk{text-align:right}
 .nr{grid-template-columns:minmax(0,1fr) 64px;gap:4px 12px}.nr .dv{grid-column:1/-1;grid-row:2;margin:6px 0}.nr .q{grid-column:1/-1}.dv::before{top:-3px;bottom:-3px}.key{grid-template-columns:repeat(2,auto)}.day{margin-bottom:4px}}
-@media(max-width:720px){main{padding:24px 16px 60px}details.t summary{grid-template-columns:22px minmax(0,1fr) 54px;gap:10px}.sp,.gl{display:none}.body{grid-template-columns:1fr;padding-left:32px;gap:18px}.chart{padding:12px 6px 6px}}
+@media(max-width:720px){main{padding:24px 16px 60px}details.t summary{grid-template-columns:22px minmax(0,1fr) 54px;gap:10px}.sp,.gl,.hd{display:none}.body{grid-template-columns:1fr;padding-left:32px;gap:18px}.chart{padding:12px 6px 6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
 <h1>Радар хайпа</h1><p class="sub" id="lead"></p>
-<section style="margin-top:26px"><div class="bar"><div class="seg" id="scope" role="group" aria-label="Какие темы"></div><div class="seg" id="kind" role="group" aria-label="Масштаб"></div></div><div class="list" id="list"></div></section>
+<section style="margin-top:26px"><div class="bar"><div class="seg" id="scope" role="group" aria-label="Какие темы"></div><div class="seg" id="kind" role="group" aria-label="Масштаб"></div></div><div class="hd" aria-hidden="true"><span></span><span>Тема</span><span>Просмотров в день: обычно → вчера</span><span>Горячо сейчас</span><span>Похоже на мировое</span></div><div class="list" id="list"></div></section>
 <section><h2 id="yT"></h2><p class="sub" id="ySub"></p><div class="bar"><div class="seg" id="mode" role="group" aria-label="Период"></div></div><div class="lanes" id="lanes"></div></section>
-<section><h2>Какие ниши сейчас выше обычного</h2><p class="sub">Сколько сейчас читают опорные статьи ниши по сравнению с их же нормой за последние четыре недели. Вправо — интерес вырос, влево — упал.</p><div id="niches"></div>
+<section><h2>Какие ниши сейчас выше обычного</h2><p class="sub">Складываем вчерашние просмотры опорных статей ниши и сравниваем с нормой за четыре недели. Вправо — интерес вырос, влево — упал.</p><div id="niches"></div>
 <details class="more2"><summary>По каким статьям считается каждая ниша</summary><div id="basket"></div></details></section>
 <section id="proof" hidden><h2>Можно ли радару верить</h2><p class="sub" id="btSub"></p><div id="btBar"></div><details class="more2"><summary>Все темы проверки</summary><div class="scroll"><table id="bt"></table></div></details></section>
 <section class="foot" id="src"><h2>Откуда цифры</h2>
@@ -83,7 +83,7 @@ function spark(t){if(!t.s||!t.a)return E('span',{class:'cap'},'истории п
 function area(x,w,h){const m=Math.max(...x)||1,g=S('svg',{viewBox:`0 0 ${w} ${h}`,preserveAspectRatio:'none','aria-hidden':'true',style:`width:${w==132?'132px':'100%'};height:${h}px;display:block`}),id='a'+uid++;grad(g,id,2,h);const p=x.map((v,i)=>(i/(x.length-1)*w).toFixed(1)+' '+(h-v/m*(h-3)).toFixed(1)).join('L');
  g.append(S('path',{d:`M0 ${h}L${p}L${w} ${h}Z`,fill:`url(#${id})`}),S('path',{d:'M'+p,fill:'none',stroke:'var(--stroke)','stroke-width':1.1,'vector-effect':'non-scaling-stroke'}));return g}
 function daily(t){const box=E('div',{class:'plot'}),n=Math.min(60,t.s.length),x=t.s.slice(-n),b=t.a.base,d0=addD(D.end,-(n-1));
- const draw=()=>{const W=Math.max(300,box.clientWidth||700),nar=W<560,H=nar?190:220,L=nar?52:62,B=26,T=26,m=Math.max(...x)||1,st0=[1,2,5].flatMap(k=>[...Array(8)].map((_,e)=>k*10**e)).sort((p,q)=>p-q).find(v=>m/v<=4)||1,top=Math.max(m,st0),Y=v=>H-B-v/top*(H-B-T),bw=(W-L-4)/n,v=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`Просмотры по дням: ${t.name}`});
+ const draw=()=>{const W=Math.max(300,box.clientWidth||700),nar=W<560,H=nar?190:220,L=nar?64:66,B=26,T=26,m=Math.max(...x)||1,st0=[1,2,5].flatMap(k=>[...Array(8)].map((_,e)=>k*10**e)).sort((p,q)=>p-q).find(v=>m/v<=4)||1,top=Math.max(m,st0),Y=v=>H-B-v/top*(H-B-T),bw=(W-L-4)/n,v=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`Просмотры по дням: ${t.name}`});
   for(let y=0;y<=top;y+=st0){v.append(S('line',{x1:L,x2:W,y1:Y(y),y2:Y(y),stroke:'var(--grid)'}),S('text',{x:L-8,y:Y(y)+4,'text-anchor':'end','font-size':12.5,style:'fill:var(--ink3)'},y?kn(y).replace(',0',''):'0'))}
   x.forEach((q,i)=>{const h=Math.max(1,Y(0)-Y(q)),hot=q>=2*Math.max(b,1);v.append(S('rect',{x:L+i*bw+1,y:Y(0)-h,width:Math.max(1.5,bw-2),height:h,rx:Math.min(3,h/2),style:`fill:var(${hot?'--hi':'--lo'})`}))});
   const step=nar?14:7;for(let i=n-1;i>=0;i-=step)v.append(S('text',{x:Math.min(W-20,L+(i+.5)*bw),y:H-8,'text-anchor':'middle','font-size':12.5,style:'fill:var(--ink3)'},ds(new Date(+d0+i*864e5))));
@@ -102,7 +102,7 @@ function body(t){const g=E('div',{class:'sg'}),m=(l,v)=>g.append(E('span',{},l),
  const src=E('div',{class:'meta',style:'margin-top:12px'},'Подтверждают: '+(Object.keys(t.families).map(f=>D.families[f].toLowerCase()).join(', ')||'только один источник')+'.');
  const geo=t.geos.length?E('div',{class:'meta'},'Страны: '+t.geos.map(x=>RN.of(x)).join(', ')+'.'):null,kz=E('div',{class:'meta'},t.in_home?'🇰🇿 В Казахстане уже в трендах поиска.':'🇰🇿 В Казахстане в трендах поиска пока не видно.');
  const ul=E('ul',{},...t.links.map(l=>E('li',{},E('a',{href:safe(l[1]),target:'_blank',rel:'noopener'},l[0]),' ',E('span',{},(SRC[l[2]]||l[2])+(l[3]?', '+RN.of(l[3]):'')))));
- const day=t.s&&t.a?E('div',{class:'day'},E('h3',{},'Сколько раз в день открывали статью в Википедии'),E('p',{},t.a.base<60?`Месяц назад темы не было, ${dm(addD(D.end,0))} уже ${kn(t.s[t.s.length-1])} просмотров.`:`Обычно ${kn(t.a.base)}, ${dm(addD(D.end,0))} ${kn(t.s[t.s.length-1])}. `,'Красные дни — минимум вдвое выше нормы. ',t.wp?E('a',{href:wpl(t.wp),target:'_blank',rel:'noopener'},`Проверить в статистике Википедии (${t.wp[0]})`):null),daily(t)):null;
+ const day=t.s&&t.a?E('div',{class:'day'},E('h3',{},'Сколько раз в день открывали статью в Википедии'),E('p',{},t.a.base<60?`Месяц назад темы не было, ${dm(addD(D.end,0))} уже ${kn(t.s[t.s.length-1])} просмотров. `:`Обычно ${kn(t.a.base)} раз, ${dm(addD(D.end,0))} ${t.a.ratio>=2?"уже ":""}${kn(t.s[t.s.length-1])} раз. `,'Красные дни — минимум вдвое выше нормы. ',t.wp?E('a',{href:wpl(t.wp),target:'_blank',rel:'noopener'},`Проверить в статистике Википедии (${t.wp[0]})`):null),daily(t)):null;
  return E('div',{class:'body'},day,E('div',{},E('h3',{},'Почему такая оценка'),g,src,geo,kz),E('div',{},E('h3',{},t.links.length?'Что пишут':'Заголовков пока нет'),ul,t.rel.length?E('div',{class:'meta',style:'margin-top:8px'},'В том же сюжете: '+t.rel.join(', ')+'.'):null))}
 function list(){let r=D.topics.filter(t=>st.scope=='all'||biz(t));if(st.kind=='global')r=r.filter(t=>t.verdict=='global'||t.verdict=='candidate');else r=r.filter(t=>st.scope=='all'||t.verdict!='calendar');
  const lim=st.more?60:25,cut=st.more?0:20,sh=r.filter(t=>t.hype>=cut).slice(0,lim),rest=Math.min(60,r.length)-sh.length;

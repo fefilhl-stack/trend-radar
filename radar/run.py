@@ -143,9 +143,10 @@ def niche_index(out, ser, ents, base, end, st, cfg):
         tot, lead = [0.0] * len(ds), None
         for t in n["basket"]:
             s = ser.get(base.get(t, ""), {}); x = [sum(l.get(d, 0) for l in s.values()) for d in ds]
-            med = sorted(x)[len(x) // 2] or 1
-            if any(x) and ((r := anomaly(x, None, cfg["detect"]["window"], 0))["ratio"] > (lead[1] if lead else 1)): lead = [ents.get(base.get(t, ""), {}).get("ru") or t, r["ratio"]]
-            tot = [a + b / med for a, b in zip(tot, x)]           # каждую статью приводим к своей медиане, чтобы гиганты не давили
+            if not any(x): continue
+            # складываем реальные просмотры: всплеск крошечной статьи в одном языке не должен «поджигать» всю нишу
+            tot = [a + b for a, b in zip(tot, x)]; r = anomaly(x, None, cfg["detect"]["window"], 0); up = x[-1] - r["base"]
+            if up > (lead[2] if lead else 0): lead = [ents.get(base.get(t, ""), {}).get("ru") or t, r["ratio"], up]
         a = anomaly(tot, None, cfg["detect"]["window"], 0) if any(tot) else {"ratio": 1, "z": 0, "phase": "нет данных", "accel": 0}
         mine = [t for t in out if t["niche"] == k and t["verdict"] in ("global", "candidate", "local", "niche")]
         mass = sum(max(0, t["hype"] - 15) for t in mine[:12])
