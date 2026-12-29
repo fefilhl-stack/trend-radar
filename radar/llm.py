@@ -15,6 +15,7 @@ SYSTEM = """Ты редактор радара трендов. На входе J
 
 def provider():
     e = os.environ
+    if e.get("KIE_API_KEY"): return "kie"
     if e.get("ANTHROPIC_API_KEY"): return "anthropic"
     if e.get("LLM_API_KEY") and e.get("LLM_BASE_URL") and e.get("LLM_MODEL"): return "openai-compatible"
     return None
@@ -26,6 +27,14 @@ def ask(system, user, cfg, max_tokens=8000):
             json={"model": e.get("LLM_MODEL") or cfg["llm"]["anthropic_model"], "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": user}]})
         r.raise_for_status(); j = r.json(); log("ИИ токены:", j.get("usage", {}).get("input_tokens"), "→", j.get("usage", {}).get("output_tokens"))
         return "".join(b.get("text", "") for b in j["content"])
+    if provider() == "kie":              # kie.ai: OpenAI-формат, модель стоит прямо в адресе; ошибки приходят с HTTP 200 и полем code
+        m = e.get("LLM_MODEL") or cfg["llm"]["kie_model"]
+        r = requests.post(f"https://api.kie.ai/{m}/v1/chat/completions", timeout=240, headers={"Authorization": f"Bearer {e['KIE_API_KEY']}"},
+            json={"model": m, "stream": False, "reasoning_effort": "low", "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+        r.raise_for_status(); j = r.json()
+        if "choices" not in j: raise RuntimeError(f"kie.ai: {j.get('code')} {str(j.get('msg'))[:100]}")
+        u = j.get("usage") or {}; log("ИИ токены:", u.get("prompt_tokens"), "→", u.get("completion_tokens"))
+        return j["choices"][0]["message"]["content"]
     r = requests.post(e["LLM_BASE_URL"].rstrip("/") + "/chat/completions", timeout=180, headers={"Authorization": f"Bearer {e['LLM_API_KEY']}"},
         json={"model": e["LLM_MODEL"], "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
     r.raise_for_status(); return r.json()["choices"][0]["message"]["content"]

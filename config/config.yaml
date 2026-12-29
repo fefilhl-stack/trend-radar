@@ -63,5 +63,6 @@ alerts:
 
 # ── ИИ (включается, если в GitHub Secrets есть ключ) ───────────────────────
 llm:
+  kie_model: gemini-3-6-flash-openai
   anthropic_model: claude-haiku-5-5
   max_topics: 40

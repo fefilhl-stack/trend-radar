@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 50
     environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
     env:
+      KIE_API_KEY: ${{ secrets.KIE_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
@@ -23,8 +24,8 @@ jobs:
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: "3.13", cache: pip}
       - run: pip install -q -r requirements.txt
       - name: Тесты
@@ -48,8 +49,8 @@ jobs:
           git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
       - name: Не дать GitHub усыпить расписание
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/radar.yml/enable" || true
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with: {path: site}
       - id: pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true      # пока Pages не включены, радар всё равно работает

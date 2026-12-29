@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
 TMP = os.environ.get("RADAR_TEST_DIR") or tempfile.mkdtemp()
 os.environ.update(RADAR_STATE=TMP + "/state", RADAR_SITE=TMP + "/site", RADAR_NOW="2026-12-29T09:00:00+00:00")
-for k in ("ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "YOUTUBE_API_KEY"): os.environ.pop(k, None)
+for k in ("ANTHROPIC_API_KEY", "KIE_API_KEY", "LLM_API_KEY", "TELEGRAM_BOT_TOKEN", "YOUTUBE_API_KEY"): os.environ.pop(k, None)
 import fake_web
 from radar import common, sources, wiki, run
 common.get = sources.get = fake_web.get
@@ -44,6 +44,21 @@ def test_second_run_uses_cache():
     common.get = sources.get = lambda u, **k: (calls.append(u), g(u, **k))[1]
     wiki.get_json = lambda u, **k: (lambda r: r and r.json())(common.get(u, **k))
     run.main(); assert sum("per-article" in u for u in calls) == 0, [u for u in calls if "per-article" in u][:3]
+
+def test_llm_kie():
+    """Ответ модели применяется, чужие id и ниши отбрасываются, инструкции из заголовков не попадают в структуру."""
+    from radar import llm
+    os.environ["KIE_API_KEY"] = "test"; seen = {}
+    class P:
+        def raise_for_status(s): pass
+        def json(s): return {"choices": [{"message": {"content": '```json\n[{"id":"Q1","name":"Тест","niche":"нет такой","why":"Что-то","merge":"Q999","hype":15},{"id":"чужой","name":"x"}]\n```'}}]}
+    old = llm.requests.post; llm.requests.post = lambda url, **k: (seen.update(url=url), P())[1]
+    try:
+        t = {"id": "Q1", "label": "T", "headlines": ["h"], "hype": 50, "geos": []}; c = {}
+        assert llm.enrich([t], common.load_config(), c) == "включён"
+    finally: llm.requests.post = old; del os.environ["KIE_API_KEY"]
+    assert seen["url"] == "https://api.kie.ai/gemini-3-6-flash-openai/v1/chat/completions"
+    assert t["ai"]["name"] == "Тест" and t["ai"]["niche"] == "" and t["ai"]["merge"] == "" and t["ai"]["hype"] == 10 and "чужой" not in c
 
 if __name__ == "__main__":
     for k, f in list(globals().items()):
