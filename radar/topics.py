@@ -93,9 +93,11 @@ def build(mentions, cand, ents):
     for q in T:
         if e := ents.get(q):
             hot = T[q]["wiki_langs"] >= 3
+            generic = e["en"] and e["en"] == e["en"].lower()              # «bank», «impeachment»: нарицательные ловим только пока горят
+            if generic and not hot: continue
             for a in {e["en"], e["ru"], *e["links"].values()} - {""}: A.add(a, q, hot)
         for m in T[q]["mentions"]:
-            if q.startswith("Q"): A.add(strip_suffix(m.title), q)
+            if q.startswith("Q") and len(tokens(m.title)) >= 2: A.add(strip_suffix(m.title), q)
     for q, e in ents.items():
         if q not in T and e.get("keep"): A.add(e["en"], q)
     for g in groups:
@@ -165,4 +167,9 @@ def stories(topics, ents, par):
             if m["anomaly"]["ratio"] < 4 and len(m["families"]) >= 3: continue            # самостоятельная большая тема (например, политик, о котором пишут всегда)
             if {t["phase"], m["phase"]} == {"взлёт", "затухает"} and len(nb[b]) < 3: continue
             par[b] = t["id"]
+    # второй круг: тема не ссылается на лидера, но связана минимум с тремя участниками сюжета
+    for t in order:
+        if t["id"] in par or any(p == t["id"] for p in par.values()): continue
+        c = Counter(par.get(b, b) for b in nb[t["id"]]); c.pop(t["id"], None)
+        if c and (k := c.most_common(1)[0])[1] >= 3 and k[1] >= .5 * sum(c.values()) and not (t["anomaly"]["ratio"] < 4 and len(t["families"]) >= 3): par[t["id"]] = k[0]
     return par

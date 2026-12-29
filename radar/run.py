@@ -105,11 +105,11 @@ def main():
         known = {id(m) for m in a["mentions"]}; a["mentions"] += [m for m in b["mentions"] if id(m) not in known]
     for p in set(par.values()) - set(par):
         t = idx[p]; t["niche"] = max((k for k in vote[p] if k != "other"), key=vote[p].get, default="other")
-        t["related"] = [n for _, n in sorted(t["related"], reverse=True)]; sc.score(t, ser.get(t["qid"]), end, cfg); t["headlines"] = heads(t)
+        me = norm(t["ru"] or t["label"]); t["related"] = [n for n in dict.fromkeys(n for _, n in sorted(t["related"], reverse=True)) if norm(n) != me]; sc.score(t, ser.get(t["qid"]), end, cfg); t["headlines"] = heads(t)
     out = [t for t in out if t["id"] not in par and t["verdict"] != "quiet"]
     for t in out:
         a = t.get("ai") or {}
-        t["name"] = a.get("name") or t["ru"] or t["label"]; t["why"] = a.get("why", "")
+        t["name"] = a.get("name") or t["ru"] or t["label"]; t["name"] = t["name"][:1].upper() + t["name"][1:]; t["why"] = a.get("why", "")
         if a.get("niche"): t["niche"] = a["niche"]
         if a: t["hype"] = round(t["hype"] * (.75 + .05 * a["hype"]), 1)       # ИИ двигает индекс в пределах −25…+25 %
     out.sort(key=lambda t: -t["hype"])

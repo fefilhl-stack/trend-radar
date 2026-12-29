@@ -4,6 +4,8 @@ import json
 from .common import *
 from .score import FAMILY
 
+ORDER = {"news": 0, "search": 1, "social": 2, "tech": 3, "money": 4}
+
 def series_of(ser, qid, end, n):
     s = ser.get(qid)
     if not s: return None
@@ -12,10 +14,12 @@ def series_of(ser, qid, end, n):
 def write(out, nic, ser, ents, health, st, end, ai, cfg):
     H = st.get("topics", {}); rows = []
     watch = {st["baskets"].get(w) for w in cfg["watchlist"]} - {None}
-    for t in out[:90]:
+    biz = [t for t in out if cfg["niches"][t["niche"]]["business"]][:45]; ids = {id(t) for t in biz}
+    for t in sorted(biz + [t for t in out if id(t) not in ids][:55], key=lambda t: -t["hype"]):
         links, seen = [], set()
-        for m in sorted(t["mentions"], key=lambda m: (m.lang not in ("en", "ru"), -m.value)):
-            if m.url and m.context and norm(m.context[0]) not in seen and len(links) < 5: seen.add(norm(m.context[0])); links.append([m.context[0][:150], m.url, m.source, m.geo])
+        for m in sorted(t["mentions"], key=lambda m: (m.lang not in ("en", "ru"), ORDER.get(m.family, 9), -m.value)):
+            if m.url and m.context and norm(m.context[0]) not in seen and len(links) < 7 and sum(l[2] == m.source for l in links) < 3:
+                seen.add(norm(m.context[0])); links.append([m.context[0][:150], m.url, m.source, m.geo])
         rows.append({k: t[k] for k in ("id", "name", "label", "niche", "hype", "glob", "verdict", "phase", "signals", "families", "geos", "langs", "in_home", "why")} | {
             "desc": t["desc"], "a": t["anomaly"], "links": links, "rel": t.get("related", [])[:6], "first": t.get("first", day(now())), "seasonal": bool(t.get("seasonal")),
             "hist": [[d, *v[:2]] for d, v in sorted(H.get(t["id"], {}).get("hist", {}).items())[-30:]], "s": series_of(ser, t["qid"], end, 120)})
