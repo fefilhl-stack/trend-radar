@@ -167,6 +167,12 @@ def stories(topics, ents, par):
             if m["anomaly"]["ratio"] < 4 and len(m["families"]) >= 3: continue            # самостоятельная большая тема (например, политик, о котором пишут всегда)
             if {t["phase"], m["phase"]} == {"взлёт", "затухает"} and len(nb[b]) < 3: continue
             par[b] = t["id"]
+    # «Cuba–United States border» при горящей «Cuba»: имя сюжета внутри имени темы
+    tk = {i: set(tokens(re.sub(r"[–—-]", " ", v))) for i, v in en.items()}; big = {p for p in par.values()}
+    for t in order:
+        if t["id"] in par or t["id"] in big: continue
+        for p in big:
+            if tk.get(p) and tk[p] < tk[t["id"]] and by[p]["hype"] > t["hype"]: par[t["id"]] = p; break
     # второй круг: тема не ссылается на лидера, но связана минимум с тремя участниками сюжета
     for t in order:
         if t["id"] in par or any(p == t["id"] for p in par.values()): continue

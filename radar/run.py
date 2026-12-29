@@ -151,7 +151,7 @@ def niche_index(out, ser, base, end, st, cfg):
         for d in sorted(h)[:-120]: del h[d]
         prev = [v for d, v in sorted(h.items())[-8:-1]]
         res.append({"id": k, "name": n["name"], "heat": round(heat, 1), "delta": round(heat - sum(prev) / len(prev), 1) if len(prev) >= 3 else None, "ratio": a["ratio"],
-                    "phase": a["phase"], "topics": [t["name"] for t in mine[:4]], "n": len(mine), "series": [round(v, 2) for v in tot]})
+                    "phase": a["phase"], "topics": [t["name"] for t in mine[:4] if t["hype"] >= 15], "n": len(mine), "series": [round(v, 2) for v in tot]})
     return sorted(res, key=lambda r: -r["heat"])
 
 def math_log2(v):
