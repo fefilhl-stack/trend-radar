@@ -70,14 +70,6 @@ def mastodon(cfg):
         out.append(Mention("mastodon", "social", name, now().isoformat(), "en", "", max(h[:2]), t["url"], [name], "headline"))
     return out
 
-def stocktwits(cfg):
-    d = get_json("https://api.stocktwits.com/api/2/trending/symbols.json")
-    out = []
-    for s in d["symbols"][:30]:
-        out.append(Mention("stocktwits", "money", _company(s["title"]), now().isoformat(), "en", "", s.get("trending_score") or 1,
-                           f"https://stocktwits.com/symbol/{s['symbol']}", [f"{s['symbol']} stock: {s['title']}"]))
-    return out
-
 def apewisdom(cfg):
     """Акции, о которых заговорили на Reddit: упоминания за сутки против предыдущих суток."""
     d = get_json("https://apewisdom.io/api/v1.0/filter/all-stocks/page/1"); out = []
@@ -135,7 +127,7 @@ def _gather(name, fn, items):
     return out
 
 ALL = dict(google_trends=google_trends, google_news=google_news, hacker_news=hacker_news, bluesky=bluesky, mastodon=mastodon,
-           apewisdom=apewisdom, stocktwits=stocktwits, polymarket=polymarket, coingecko=coingecko, github=github_repos, youtube=youtube)
+           apewisdom=apewisdom, polymarket=polymarket, coingecko=coingecko, github=github_repos, youtube=youtube)
 
 def collect(cfg):
     mentions, health = [], {}
