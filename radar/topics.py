@@ -167,13 +167,19 @@ def stories(topics, ents, par):
             if m["anomaly"]["ratio"] < 4 and len(m["families"]) >= 3: continue            # самостоятельная большая тема (например, политик, о котором пишут всегда)
             if {t["phase"], m["phase"]} == {"взлёт", "затухает"} and len(nb[b]) < 3: continue
             par[b] = t["id"]
-    # «Cuba–United States border» при горящей «Cuba»: имя сюжета внутри имени темы
-    tk = {i: set(tokens(re.sub(r"[–—-]", " ", v))) for i, v in en.items()}; big = {p for p in par.values()}
-    for t in order:
-        if t["id"] in par or t["id"] in big: continue
-        for p in big:
-            if tk.get(p) and tk[p] < tk[t["id"]] and by[p]["hype"] > t["hype"]: par[t["id"]] = p; break
-    # второй круг: тема не ссылается на лидера, но связана минимум с тремя участниками сюжета
+    # второй круг: остались темы без взаимных ссылок, но с тем же именем — «Cuba–United States border» при горящей «Cuba»,
+    # «Guantanamo Bay detention camp» при участнике «Guantanamo Bay Naval Base»
+    dull = set("united states kingdom national war list world cup league season election party president republic city state film series".split())
+    tk = {t["id"]: {w for w in tokens(re.sub(r"[–—-]", " ", (ents.get(t["qid"]) or {}).get("en") or t["label"])) if not w.isdigit()} for t in topics}
+    teams = {}
+    for c, p in par.items(): teams.setdefault(p, {p}).add(c)
+    for t in topics:
+        i = t["id"]
+        if i in par or i in teams or t.get("seasonal") or (t.get("anomaly") or {}).get("ratio", 0) < 2: continue
+        for p, ms in teams.items():
+            if len(ms) < 3 or by.get(p, {"hype": 0})["hype"] <= t["hype"]: continue
+            if (tk[p] - dull and tk[p] < tk[i]) or any(len((tk.get(m, set()) & tk[i]) - dull) >= 2 for m in ms): par[i] = p; break
+    # третий круг: тема не ссылается на лидера, но связана минимум с тремя участниками сюжета
     for t in order:
         if t["id"] in par or any(p == t["id"] for p in par.values()): continue
         c = Counter(par.get(b, b) for b in nb[t["id"]]); c.pop(t["id"], None)

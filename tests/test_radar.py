@@ -31,6 +31,17 @@ def test_aliases():
     assert A.find("US strikes Cuba overnight") == {"Q241"} and A.find("美国袭击古巴") == {"Q241"}
     assert not A.find("cuba libre recipe") and not A.find("Team USA wins Gold medal") and A.find("NVIDIA shares jump") == {"Q182477"}
 
+def test_stories():
+    """Сюжет собирается по взаимным ссылкам и по имени, посторонняя тема с общими словами «United States» не прилипает."""
+    from radar import topics as tp
+    names = ["Cuba", "Raul Castro", "Havana", "Guantanamo Bay Naval Base", "Guantanamo Bay detention camp", "Cuba–United States border", "United States men's soccer team"]
+    T = [dict(id=f"Q{i}", qid=f"Q{i}", label=n, hype=90 - i * 5, phase="взлёт", families={"wiki": 1}, anomaly={"ratio": 30}, mentions=[]) for i, n in enumerate(names)]
+    E = {f"Q{i}": {"en": n, "links": {} if "border" in n else {"en": n}} for i, n in enumerate(names)}
+    G = {"Cuba": set(names[1:4]), **{n: {"Cuba"} for n in names[1:4]}}; old = wiki.link_graph; wiki.link_graph = lambda t: G
+    try: par = tp.stories(T, E, {})
+    finally: wiki.link_graph = old
+    assert {k for k, v in par.items() if v == "Q0"} == {"Q1", "Q2", "Q3", "Q4", "Q5"} and "Q6" not in par
+
 def test_pipeline():
     run.main(); d = json.loads((Path(TMP) / "site/data.json").read_text()); T = {t["label"]: t for t in d["topics"]}
     ql = T["Quantum Loom"]
