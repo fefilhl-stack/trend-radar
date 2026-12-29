@@ -1,0 +1,50 @@
+import json, os, sys, tempfile
+from pathlib import Path
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent)]
+TMP = os.environ.get("RADAR_TEST_DIR") or tempfile.mkdtemp()
+os.environ.update(RADAR_STATE=TMP + "/state", RADAR_SITE=TMP + "/site", RADAR_NOW="2026-12-29T09:00:00+00:00")
+for k in ("ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "YOUTUBE_API_KEY"): os.environ.pop(k, None)
+import fake_web
+from radar import common, sources, wiki, run
+common.get = sources.get = fake_web.get
+common.get_json = sources.get_json = wiki.get_json = lambda u, **k: (lambda r: r and r.json())(fake_web.get(u, **k))
+from radar.detect import anomaly
+from radar.wiki import accept
+
+def test_anomaly():
+    flat = [1000 + (i % 7) * 40 for i in range(40)]
+    assert anomaly(flat)["z"] < 2                                  # недельный ритм — не аномалия
+    assert anomaly(flat + [9000])["z"] > 8 and anomaly(flat + [9000])["phase"] == "взлёт"
+    assert anomaly(flat + [9000, 7000, 5200, 4000, 3000])["phase"] == "затухает"
+    assert anomaly([5, 6, 4] * 13 + [90])["z"] <= 1.5              # крошечные ряды не шумят
+    real = [1322,1386,799,704,679,1311,1402,1002,1116,1193,611,661,644,780,644,1234,2024,780,724,843,804,1101,803,910,644]
+    assert anomaly(real)["phase"] == "норма"                       # настоящие просмотры Leopold Aschenbrenner, июль 2026
+
+def test_accept():
+    assert accept("nvidia stock", "Nvidia") and accept("sofia vergara", "Sofía Vergara") and accept("kimi k3", "Kimi (chatbot)")
+    assert accept("павлодар марафон", "Павлодарский марафон")
+    assert not accept("lions vs seahawks", "Detroit Lions") and not accept("snowfall", "Snow")
+
+def test_pipeline():
+    run.main(); d = json.loads((Path(TMP) / "site/data.json").read_text()); T = {t["label"]: t for t in d["topics"]}
+    ql = T["Quantum Loom"]
+    assert ql["verdict"] == "global" and ql["niche"] == "ai" and d["topics"][0]["label"] == "Quantum Loom"
+    assert set(ql["families"]) >= {"search", "wiki", "news", "social", "tech", "money"}, ql["families"]   # все источники сошлись в одну тему
+    assert T["Pavlodar Marathon"]["verdict"] == "local" and T["Pavlodar Marathon"]["in_home"]
+    assert T["Winter Feast"]["verdict"] == "calendar"              # ежегодный праздник не выдаём за хайп
+    assert T["Helio Chips"]["verdict"] == "candidate" and T["Helio Chips"]["niche"] == "chips"
+    assert T["Old News Corp"]["verdict"] == "fading"
+    assert "Steady Bank" not in T                                  # нет всплеска — нет темы
+    assert T["Rovers FC"]["niche"] == "sport"
+    assert any("Harbour strike" in t["label"] and t["verdict"] == "news" for t in d["topics"])        # сюжет без статьи в Википедии тоже стал темой
+    assert d["health"]["coingecko"]["ok"] is False and d["health"]["google_trends"]["ok"]   # падение одного источника не роняет запуск
+
+def test_second_run_uses_cache():
+    calls = []; g = fake_web.get
+    common.get = sources.get = lambda u, **k: (calls.append(u), g(u, **k))[1]
+    wiki.get_json = lambda u, **k: (lambda r: r and r.json())(common.get(u, **k))
+    run.main(); assert sum("per-article" in u for u in calls) == 0, [u for u in calls if "per-article" in u][:3]
+
+if __name__ == "__main__":
+    for k, f in list(globals().items()):
+        if k.startswith("test_"): f(); print("✓", k)

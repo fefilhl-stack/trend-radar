@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Радар хайпа</title>
+<style>
+:root{color-scheme:light;--bg:#f7f8f6;--panel:#fff;--ink:#16201f;--ink2:#55625f;--ink3:#66716e;--line:#dfe4e1;--grid:#e8ece9;
+--lo:#7fbcb4;--mid:#f0b548;--hi:#e2492f;--stroke:#33403d;--accent:#0b6e66;--chip:#eef2ef;--bar:#2f8f86}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101615;--panel:#182120;--ink:#edf2f0;--ink2:#a9b6b2;--ink3:#93a19d;--line:#2b3735;--grid:#222d2b;
+--lo:#2c6f68;--mid:#d79a2f;--hi:#ef5a3e;--stroke:#cfdad6;--accent:#6fcabf;--chip:#223029;--bar:#46a79d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101615;--panel:#182120;--ink:#edf2f0;--ink2:#a9b6b2;--ink3:#93a19d;--line:#2b3735;--grid:#222d2b;
+--lo:#2c6f68;--mid:#d79a2f;--hi:#ef5a3e;--stroke:#cfdad6;--accent:#6fcabf;--chip:#223029;--bar:#46a79d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h2{font-size:23px;letter-spacing:-.015em;margin:0 0 4px;font-weight:750}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:72ch}section{margin-top:52px}
+.bar{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;color:var(--ink2);font:inherit;font-size:14px;padding:7px 13px;cursor:pointer}.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.list{border-top:1px solid var(--line)}
+details.t{border-bottom:1px solid var(--line)}
+details.t summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:30px minmax(0,1fr) 132px 92px 92px;gap:14px;align-items:center;padding:13px 4px}
+summary::-webkit-details-marker{display:none}details.t summary:hover{background:color-mix(in srgb,var(--chip) 60%,transparent)}
+.n{color:var(--ink3);font-variant-numeric:tabular-nums;font-size:14px}
+.nm{font-weight:650;font-size:17px;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:13.5px;color:var(--ink2);line-height:1.45;margin-top:2px}
+.num{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.cap{font-size:12px;color:var(--ink3);display:block;font-weight:400}
+.meter{height:4px;border-radius:2px;background:var(--grid);margin-top:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--bar);border-radius:2px}
+.v{font-weight:600;color:var(--ink)}
+.body{padding:4px 4px 22px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:26px}
+.body h3{font-size:14px;margin:0 0 8px;font-weight:650}.sg{display:grid;grid-template-columns:auto 1fr 34px;gap:5px 12px;align-items:center;font-size:13.5px;color:var(--ink2)}
+.sg .meter{margin:0;height:6px}.sg b{font-weight:500;font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.body ul{margin:0;padding:0;list-style:none;font-size:14px}.body li{padding:4px 0;color:var(--ink2);overflow-wrap:anywhere}.body li span{color:var(--ink3);font-size:12.5px}
+.chart{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 14px 8px}
+.chart svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{fill:var(--ink);font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:7px 10px;border-radius:8px;max-width:240px;opacity:0;transition:opacity .1s;z-index:3}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px}th{text-align:left;font-weight:600;color:var(--ink2);font-size:13px}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}.foot{color:var(--ink2);font-size:14px}.empty{padding:26px 4px;color:var(--ink2)}
+.health{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);padding:0;list-style:none;margin:0 0 14px}
+@media(max-width:720px){main{padding:24px 16px 60px}details.t summary{grid-template-columns:22px minmax(0,1fr) 54px;gap:10px}.sp,.gl{display:none}.body{grid-template-columns:1fr;padding-left:32px;gap:18px}.chart{padding:12px 6px 6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>Радар хайпа</h1><p class="sub" id="lead"></p>
+<section style="margin-top:26px"><div class="bar"><div class="seg" id="scope" role="group" aria-label="Какие темы"></div><div class="seg" id="kind" role="group" aria-label="Масштаб"></div></div><div class="list" id="list"></div></section>
+<section><h2>Волны внимания</h2><p class="sub" id="ridgeSub"></p><div class="bar"><div class="seg" id="mode" role="group" aria-label="Период"></div></div><div class="chart" id="ridge"></div></section>
+<section><h2>Какие ниши греются</h2><p class="sub">Жар 0–100: насколько статьи-индикаторы ниши выше своей нормы плюс сколько горячих тем внутри. Волна показывает год, от минимума до максимума ниши.</p><div class="chart" id="niches"></div><div class="scroll" style="margin-top:14px"><table id="nt"></table></div></section>
+<section id="proof" hidden><h2>Проверка на 2026 годе</h2><p class="sub" id="btSub"></p><div class="scroll"><table id="bt"></table></div></section>
+<section class="foot"><h2>Источники и расчёт</h2><p>Состояние источников в последнем запуске:</p><ul class="health" id="health"></ul>
+<p><b>Хайп</b> показывает, насколько тема горячая сейчас: сила всплеска к собственной норме, ускорение, число независимых источников, широта и длительность. <b>Глобальность</b> показывает, похожа ли тема на мировую: в скольких странах и регионах её ищут, в скольких языках Википедии одновременно идёт всплеск, сколько разных типов источников её подтверждают. Праздники и ежегодные события понижаются сравнением с прошлым годом.</p></section>
+</main><script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),E=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a)k=='class'?e.className=a[k]:k.startsWith('on')?e[k]=a[k]:e.setAttribute(k,a[k]);e.append(...c.filter(x=>x!=null));return e};
+const NS='http://www.w3.org/2000/svg',S=(t,a={},x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const V={global:['🌍','Глобальный хайп'],candidate:['🚀','Кандидат в глобальные'],local:['📍','Пока локально'],niche:['🧪','Нишевый сигнал'],news:['📰','Только новости, в поиске тихо'],fading:['↘','Затухает'],calendar:['📅','Ежегодное событие']};
+const M=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],MG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const addD=(s,n)=>{const d=new Date(s+'T00:00Z');d.setUTCDate(d.getUTCDate()+n);return d},dm=d=>d.getUTCDate()+' '+MG[d.getUTCMonth()],pl=(n,a,b,c)=>n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c;
+const RN=new Intl.DisplayNames(['ru'],{type:'region'}),fmt=n=>Math.round(n).toLocaleString('ru-RU'),safe=u=>/^https?:\/\//.test(u)?u:'#';
+const SRC={google_trends:'Google Trends',google_news:'Google News',hacker_news:'Hacker News',bluesky:'Bluesky',mastodon:'Mastodon',stocktwits:'StockTwits',polymarket:'Polymarket',coingecko:'CoinGecko',github:'GitHub',youtube:'YouTube',wikipedia:'Википедия'};
+const st={scope:'biz',kind:'all',mode:D.year?'year':'now'};
+function seg(id,opts,key,cb){const r=$(id);r.replaceChildren(...opts.map(([v,l])=>E('button',{type:'button','aria-pressed':st[key]==v,onclick:()=>{st[key]=v;seg(id,opts,key,cb);cb()}},l)))}
+const biz=t=>D.nicheNames[t.niche]?.[1];
+function spark(s){if(!s)return E('span',{class:'cap'},'нет статьи в Википедии');const x=s.slice(-60),m=Math.max(...x)||1,w=132,h=34,g=S('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h,'aria-hidden':'true'});
+ const p=x.map((v,i)=>[i/(x.length-1)*w,h-2-v/m*(h-5)]);const id='s'+Math.random().toString(36).slice(2);grad(g,id,3,h);g.append(S('path',{d:`M0 ${h}L`+p.map(q=>q.map(n=>n.toFixed(1)).join(' ')).join('L')+`L${w} ${h}Z`,fill:`url(#${id})`}),S('path',{d:'M'+p.map(q=>q.map(n=>n.toFixed(1)).join(' ')).join('L'),fill:'none',stroke:'var(--stroke)','stroke-width':1}));return g}
+function grad(svg,id,y1,y2){const g=S('linearGradient',{id,gradientUnits:'userSpaceOnUse',x1:0,x2:0,y1,y2});for(const [o,c] of [[0,'--hi'],[.33,'--mid'],[.68,'--lo'],[1,'--lo']])g.append(S('stop',{offset:o,style:`stop-color:var(${c})`}));svg.append(g)}
+function row(t,i){const v=V[t.verdict],a=t.a||{};const facts=[D.nicheNames[t.niche][0],t.geos.length?t.geos.length+' '+pl(t.geos.length,'страна','страны','стран'):null,a.ratio>=2?'внимание ×'+(a.ratio>=10?Math.round(a.ratio):a.ratio.toFixed(1).replace('.',','))+' к норме':null,t.phase&&t.phase!='норма'&&t.verdict!='fading'?t.phase:null].filter(Boolean).join(', ');
+ const sum=E('summary',{},E('span',{class:'n'},String(i+1)),E('div',{},E('div',{class:'nm'},t.name),E('div',{class:'meta'},E('span',{class:'v'},v[0]+' '+v[1]),' · '+facts),t.why||t.links[0]?E('div',{class:'meta'},t.why||t.links[0][0]):null),E('div',{class:'sp'},spark(t.s)),
+  E('div',{class:'num'},Math.round(t.hype)+'',E('span',{class:'cap'},'хайп'),E('div',{class:'meter'},E('i',{style:`width:${t.hype}%`}))),E('div',{class:'num gl'},Math.round(t.glob)+'',E('span',{class:'cap'},'глобальность'),E('div',{class:'meter'},E('i',{style:`width:${t.glob}%`}))));
+ const d=E('details',{class:'t'},sum);d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.r){d.dataset.r=1;d.append(body(t))}});return d}
+function body(t){const g=E('div',{class:'sg'}),m=(l,v)=>g.append(E('span',{},l),E('div',{class:'meter'},E('i',{style:`width:${v*100}%`})),E('b',{},Math.round(v*100)+''));
+ const s=t.signals;m('Сила всплеска',s.spike);m('Ускорение',s.accel);m('Разные источники',s.cross);m('Страны и регионы',s.geo);m('Языки',s.lang);m('Держится',s.persist);
+ const src=E('div',{class:'meta',style:'margin-top:12px'},'Подтверждают: '+(Object.keys(t.families).map(f=>D.families[f].toLowerCase()).join(', ')||'только один источник')+'.');
+ const geo=t.geos.length?E('div',{class:'meta'},'Страны: '+t.geos.map(x=>RN.of(x)).join(', ')+'.'):null,kz=E('div',{class:'meta'},t.in_home?'🇰🇿 В Казахстане уже в трендах поиска.':'🇰🇿 В Казахстане в трендах поиска пока не видно.');
+ const ul=E('ul',{},...t.links.map(l=>E('li',{},E('a',{href:safe(l[1]),target:'_blank',rel:'noopener'},l[0]),' ',E('span',{},(SRC[l[2]]||l[2])+(l[3]?', '+RN.of(l[3]):'')))));
+ return E('div',{class:'body'},E('div',{},E('h3',{},'Почему такая оценка'),g,src,geo,kz),E('div',{},E('h3',{},t.links.length?'Что пишут':'Заголовков пока нет'),ul,t.rel.length?E('div',{class:'meta',style:'margin-top:8px'},'В том же сюжете: '+t.rel.join(', ')+'.'):null))}
+function list(){let r=D.topics.filter(t=>st.scope=='all'||biz(t));if(st.kind=='global')r=r.filter(t=>t.verdict=='global'||t.verdict=='candidate');else r=r.filter(t=>st.scope=='all'||t.verdict!='calendar');
+ $('#list').replaceChildren(...(r.length?r.slice(0,25).map(row):[E('div',{class:'empty'},'Сейчас нет тем, которые проходят порог глобальности. Посмотрите все сигналы или вернитесь после следующего запуска.')]))}
+function ridge(el,rows,end,o){el.querySelector('svg')?.remove();el.querySelector('.tip')?.remove();const W=Math.max(320,el.clientWidth-(innerWidth<720?14:30)),nar=W<620,L=nar?112:206,R=6,gap=nar?25:29,amp=gap*2.35,top=amp+22,n=rows[0].s.length,H=top+gap*(rows.length-1)+30,X=i=>L+i/(n-1)*(W-L-R),svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label});
+ const d0=addD(end,-(n-1));for(let i=0;i<n;i++){const d=new Date(+d0+i*864e5);if(d.getUTCDate()==1){svg.append(S('line',{x1:X(i),x2:X(i),y1:16,y2:H-22,stroke:'var(--grid)'}));if(X(i)<W-26){const lab=nar&&n>200&&d.getUTCMonth()%2?null:M[d.getUTCMonth()];if(lab)for(const y of [11,H-7])svg.append(S('text',{x:X(i)+4,y,'font-size':12,style:'fill:var(--ink3)'},lab))}}}
+ const k=n>200?7:3;rows.forEach((r,j)=>{const y=top+j*gap,x=r.s.map((_,i)=>{const a=Math.max(0,i-(k>>1)),b=Math.min(n,i+(k>>1)+1);let q=0;for(let z=a;z<b;z++)q+=r.s[z];return q/(b-a)}),m=Math.max(...x)||1;r.m=x;r.mx=m;const lo=o.floor?Math.min(...x)*.97:0;
+  const step=n>200?2:1,p=[];for(let i=0;i<n;i+=step)p.push([X(i),y-(x[i]-lo)/(m-lo)*amp]);p.push([X(n-1),y-(x[n-1]-lo)/(m-lo)*amp]);const id=(o.id||'r')+j;grad(svg,id,y-amp,y);
+  let line='M'+p[0].map(v=>v.toFixed(1)).join(' ');for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],c=(a[0]+b[0])/2;line+=`C${c.toFixed(1)} ${a[1].toFixed(1)} ${c.toFixed(1)} ${b[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`}
+  svg.append(S('line',{x1:0,x2:W,y1:y,y2:y,stroke:'var(--line)'}),S('path',{d:line+`L${X(n-1)} ${y}L${L} ${y}Z`,fill:`url(#${id})`}),S('path',{d:line,fill:'none',stroke:'var(--stroke)','stroke-width':1.1}));
+  const mxc=nar?15:24,nm=r.name.length>mxc?r.name.slice(0,mxc-1).trimEnd()+'…':r.name,tx=S('text',{x:0,y:y-7,'font-size':nar?12.5:14.5},nm);tx.append(S('title',{},r.name));svg.append(tx)});
+ const cur=S('line',{y1:16,y2:H-22,stroke:'var(--ink)','stroke-width':1,opacity:0});svg.append(cur);const tip=E('div',{class:'tip'});
+ svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),sx=(e.clientX-b.left)/b.width*W,sy=(e.clientY-b.top)/b.height*H;if(sx<L){tip.style.opacity=0;cur.setAttribute('opacity',0);return}const i=Math.max(0,Math.min(n-1,Math.round((sx-L)/(W-L-R)*(n-1)))),j=Math.max(0,Math.min(rows.length-1,Math.ceil((sy-top)/gap))),r=rows[j];
+  cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('opacity',.45);tip.replaceChildren(E('b',{},r.name),E('br'),`${dm(new Date(+d0+i*864e5))}: ${Math.round(r.m[i]/r.mx*100)} % от пика`+(o.unit?`, ${fmt(r.m[i])} ${o.unit}`:''));tip.style.opacity=1;const px=e.clientX-el.getBoundingClientRect().left,py=e.clientY-el.getBoundingClientRect().top;tip.style.left=Math.min(px+14,el.clientWidth-Math.min(240,tip.offsetWidth)-6)+'px';tip.style.top=(py+16)+'px'};
+ svg.onpointerleave=()=>{tip.style.opacity=0;cur.setAttribute('opacity',0)};el.append(svg,tip)}
+function drawRidge(){const el=$('#ridge');const y=st.mode=='year'&&D.year;let rows,end;
+ if(y){end=D.year.end;rows=D.year.rows.slice(0,innerWidth<720?24:34).map(r=>({name:r.label,s:r.series,pk:r.peak}))}
+ else{end=D.end;rows=D.topics.filter(t=>t.s&&(st.scope=='all'||biz(t))&&t.verdict!='calendar'&&(t.a?.ratio||0)>=1.6).slice(0,28).map(t=>({name:t.name,s:t.s}))}
+ rows.forEach(r=>r.i=r.s.indexOf(Math.max(...r.s)));rows.sort((a,b)=>a.i-b.i);
+ $('#ridgeSub').textContent=y?`Радар сам нашёл эти темы, перебрав топ-1000 Википедии за каждый день года в 8 языках: ${fmt(D.year.found)} тем вспыхнули сразу в трёх и более языках, здесь самые сильные из деловых ниш. Каждая волна приведена к своему пику.`:'Темы, которые горят сейчас, за последние 120 дней. Просмотры Википедии на всех языках, каждая волна приведена к своему пику.';
+ if(rows.length)ridge(el,rows,end,{id:'r',unit:'просмотров в день',label:'Волны внимания по темам, от ранних пиков к поздним'});else el.replaceChildren(E('div',{class:'empty'},'Пока нет тем с историей в Википедии.'))}
+function drawN(){const r=D.niches.filter(n=>n.series.some(v=>v));if(r.length)ridge($('#niches'),r.map(n=>({name:n.name,s:n.series})),D.end,{id:'n',floor:1,label:'Внимание к нишам за год'});
+ $('#nt').replaceChildren(E('thead',{},E('tr',{},...['Ниша','Жар','К норме','Горячие темы сейчас'].map((h,i)=>E('th',{class:i==1||i==2?'r':'',scope:'col'},h)))),E('tbody',{},...D.niches.map(n=>E('tr',{},E('td',{},E('b',{},n.name)),E('td',{class:'r'},Math.round(n.heat)+(n.delta!=null?` (${n.delta>0?'+':n.delta<0?'−':''}${Math.abs(Math.round(n.delta))})`:'')),E('td',{class:'r'},'×'+n.ratio.toFixed(1).replace('.',',')),E('td',{},n.topics.join(', ')||'нет')))))}
+function proof(){const b=D.backtest;if(!b)return;$('#proof').hidden=false;
+ $('#btSub').textContent=`Эталон: ${b.total} ${pl(b.total,'тема','темы','тем')} из «The 2026 finance news cycle». Проверить по Википедии можно ${b.testable}, радар поймал ${b.caught}. Медиана: сигнал за ${b.median_lead} ${pl(Math.abs(b.median_lead),'день','дня','дней')} до недельного пика в Google. Контроль: ${b.control.articles} случайных популярных статей дали за год ${b.control.global} ${pl(b.control.global,'всплеск','всплеска','всплесков')} в 4+ языках.`;
+ $('#bt').replaceChildren(E('thead',{},E('tr',{},...['Тема','Пик в Google','Первый сигнал','Раньше пика','Языков','Рост к норме'].map((h,i)=>E('th',{class:i>2?'r':'',scope:'col'},h)))),E('tbody',{},...b.rows.map(r=>{const d=x=>dm(new Date(x+'T00:00Z'));return E('tr',{},E('td',{},r.topic),E('td',{},d(r.peak)),E('td',{},r.alert?d(r.alert):r.status),E('td',{class:'r'},r.alert?(r.lead>0?r.lead+' '+pl(r.lead,'день','дня','дней'):r.lead==0?'в день пика':'позже на '+-r.lead):'—'),E('td',{class:'r'},r.langs?r.langs+'':'—'),E('td',{class:'r'},r.max_ratio?'×'+String(r.max_ratio).replace('.',','):'—'))})))}
+function init(){const g=new Date(D.generated),z=new Date(+g+5*36e5),G=D.topics.filter(t=>biz(t)&&t.verdict=='global').length,C=D.topics.filter(t=>biz(t)&&t.verdict=='candidate').length;
+ $('#lead').textContent=`${G?`${G} ${pl(G,'деловая тема','деловые темы','деловых тем')} на глобальном хайпе`:'Деловых тем на глобальном хайпе сейчас нет'}, ${C} ${pl(C,'кандидат','кандидата','кандидатов')} на подходе. Обновлено ${dm(z)} в ${String(z.getUTCHours()).padStart(2,'0')}:${String(z.getUTCMinutes()).padStart(2,'0')} по Алматы.`;
+ seg('#scope',[['biz','Деловые ниши'],['all','Всё, включая спорт и кино']],'scope',()=>{list();drawRidge()});seg('#kind',[['all','Все сигналы'],['global','Глобальные и кандидаты']],'kind',list);
+ if(D.year)seg('#mode',[['year','Год целиком'],['now','Горит сейчас']],'mode',drawRidge);
+ $('#health').replaceChildren(...Object.entries(D.health).map(([k,h])=>E('li',{},`${h.ok?'✓':h.ok===null?'○':'✕'} ${SRC[k]||k}: ${h.ok?h.n:h.ok===null?'не подключён':'сбой'}`)),E('li',{},(D.ai.startsWith('включ')?'✓':'○')+' ИИ-слой: '+D.ai));
+ list();drawRidge();drawN();proof();let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!=w){w=innerWidth;drawRidge();drawN()}})}
+init();
+</script></body></html>

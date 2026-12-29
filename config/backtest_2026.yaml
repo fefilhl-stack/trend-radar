@@ -1,0 +1,35 @@
+# Эталон: темы и недели пиков со скриншота «The 2026 finance news cycle» (точность ±4 дня).
+# wiki — статья-индикатор. none — у запроса нет отдельной статьи, честно не засчитываем.
+- {topic: Silver price, wiki: Silver, peak: 2026-01-27}
+- {topic: Gold price, wiki: Gold, peak: 2026-01-28}
+- {topic: Kevin Warsh, wiki: Kevin Warsh, peak: 2026-01-30}
+- {topic: Bitcoin price, wiki: Bitcoin, peak: 2026-02-03}
+- {topic: Blue Owl, wiki: Blue Owl Capital, peak: 2026-02-20}
+- {topic: Paramount Warner Bros, wiki: Paramount Skydance, peak: 2026-02-24}
+- {topic: Citrini, wiki: none, peak: 2026-02-24}
+- {topic: Oil prices, wiki: Price of oil, peak: 2026-03-10}
+- {topic: Strait of Hormuz, wiki: Strait of Hormuz, peak: 2026-04-08}
+- {topic: Allbirds stock, wiki: Allbirds, peak: 2026-04-14}
+- {topic: Tariff refund, wiki: none, peak: 2026-04-21}
+- {topic: Avis stock, wiki: Avis Budget Group, peak: 2026-04-21}
+- {topic: Spirit Airlines, wiki: Spirit Airlines, peak: 2026-04-28}
+- {topic: Intel stock, wiki: Intel, peak: 2026-05-05}
+- {topic: SanDisk stock, wiki: Sandisk, peak: 2026-05-04}
+- {topic: GameStop eBay, wiki: GameStop, peak: 2026-05-04}
+- {topic: Cerebras IPO, wiki: Cerebras, peak: 2026-05-11}
+- {topic: SpaceX stock, wiki: SpaceX, peak: 2026-06-11}
+- {topic: Micron stock, wiki: Micron Technology, peak: 2026-06-22}
+- {topic: "Wendy's stock", wiki: "Wendy's", peak: 2026-06-22}
+- {topic: Kimi K3, wiki: Kimi (chatbot), peak: 2026-07-20}
+- {topic: KOSPI, wiki: KOSPI, peak: 2026-07-27}
+- {topic: Leopold Aschenbrenner, wiki: Leopold Aschenbrenner, peak: 2026-07-27}
+- {topic: Rate hike, wiki: Federal funds rate, peak: 2026-09-14}
+- {topic: 10-year Treasury, wiki: United States Treasury security, peak: 2026-09-22}
+- {topic: Weil Gotshal, wiki: "Weil, Gotshal & Manges", peak: 2026-10-26}
+- {topic: Binance hack, wiki: Binance, peak: 2026-10-26}
+- {topic: Kalshi, wiki: Kalshi, peak: 2026-11-02}
+- {topic: Market crash, wiki: Stock market crash, peak: 2026-11-02}
+- {topic: Nvidia stock, wiki: Nvidia, peak: 2026-11-09}
+- {topic: Jensen Huang, wiki: Jensen Huang, peak: 2026-11-09}
+- {topic: Anthropic IPO, wiki: Anthropic, peak: 2026-11-16}
+- {topic: Warren Buffett, wiki: Warren Buffett, peak: 2026-11-30}

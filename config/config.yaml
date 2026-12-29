@@ -1,0 +1,67 @@
+# ── Что слушаем ────────────────────────────────────────────────────────────
+# Страны Google Trends: чем их больше и чем они разнообразнее, тем точнее
+# отличаем глобальный хайп от локального.
+geos: [US, GB, CA, AU, IN, DE, FR, ES, IT, NL, PL, SE, BR, MX, AR, CO, JP, KR,
+       TW, SG, ID, VN, TH, PH, TR, IL, SA, EG, NG, ZA, UA, KZ]
+home_geo: KZ                     # отдельно отмечаем, дошла ли тема до Казахстана
+news_geos:                       # Google News: заголовки дня
+  US: en-US
+  GB: en-GB
+  IN: en-IN
+  AU: en-AU
+  DE: de
+  FR: fr
+  ES: es
+  IT: it
+  BR: pt-BR
+  MX: es-419
+  JP: ja
+  KR: ko
+  TR: tr
+  PL: pl
+wiki_langs: [en, de, fr, es, ja, ru, it, pt, zh, ar, pl, tr, nl, ko, uk, id, vi, fa]
+
+# ── Порог аномалии ─────────────────────────────────────────────────────────
+detect:
+  window: 28          # дней истории для «нормы»
+  z: 3.5              # во сколько «шумов» всплеск выше нормы
+  ratio: 2.0          # и минимум во сколько раз
+  min_views: {en: 3000, default: 400}
+  wiki_candidates_per_lang: 40
+  max_topics: 140     # для скольких тем тянем полную историю
+  history_days: 365
+
+# ── Веса сигналов ──────────────────────────────────────────────────────────
+weights:
+  hype:               # «насколько горячо сейчас»
+    spike: 0.30
+    cross: 0.25
+    breadth: 0.20
+    accel: 0.15
+    persist: 0.10
+  global:             # «насколько тема способна стать мировой»
+    geo: 0.30
+    lang: 0.25
+    cross: 0.25
+    accel: 0.12
+    early: 0.08
+verdict:
+  global:    {score: 55, families: 3, geos: 5, langs: 6}   # стран ≥5 ИЛИ языков ≥6
+  candidate: {score: 30, families: 2, geos: 2, langs: 3}
+  seasonal_penalty: 0.35         # праздники и ежегодные события
+  routine_penalty: 0.75          # матчи, погода, светская хроника
+
+# ── Темы, которые показываем всегда, и темы, которые не показываем никогда ──
+watchlist: [Artificial intelligence, Bitcoin, Gold, Nvidia, Anthropic, OpenAI, SpaceX, Kaspi.kz]
+mute: []
+
+# ── Уведомления ────────────────────────────────────────────────────────────
+alerts:
+  only_business: true            # спорт, погода и звёзды в алерты не идут
+  cooldown_days: 5
+  digest_hour_utc: 4             # 09:00 по Алматы
+
+# ── ИИ (включается, если в GitHub Secrets есть ключ) ───────────────────────
+llm:
+  anthropic_model: claude-haiku-5-5
+  max_topics: 40

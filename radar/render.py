@@ -1,0 +1,30 @@
+"""Собирает статический дашборд: site/index.html (всё внутри одного файла) и site/data.json."""
+from __future__ import annotations
+import json
+from .common import *
+from .score import FAMILY
+
+def series_of(ser, qid, end, n):
+    s = ser.get(qid)
+    if not s: return None
+    ds = days_back(end, n); return [sum(l.get(d, 0) for l in s.values()) for d in ds]
+
+def write(out, nic, ser, ents, health, st, end, ai, cfg):
+    H = st.get("topics", {}); rows = []
+    watch = {st["baskets"].get(w) for w in cfg["watchlist"]} - {None}
+    for t in out[:90]:
+        links, seen = [], set()
+        for m in sorted(t["mentions"], key=lambda m: (m.lang not in ("en", "ru"), -m.value)):
+            if m.url and m.context and norm(m.context[0]) not in seen and len(links) < 5: seen.add(norm(m.context[0])); links.append([m.context[0][:150], m.url, m.source, m.geo])
+        rows.append({k: t[k] for k in ("id", "name", "label", "niche", "hype", "glob", "verdict", "phase", "signals", "families", "geos", "langs", "in_home", "why")} | {
+            "desc": t["desc"], "a": t["anomaly"], "links": links, "rel": t.get("related", [])[:6], "first": t.get("first", day(now())), "seasonal": bool(t.get("seasonal")),
+            "hist": [[d, *v[:2]] for d, v in sorted(H.get(t["id"], {}).get("hist", {}).items())[-30:]], "s": series_of(ser, t["qid"], end, 120)})
+    yr = load_state("year", None); bt = load_state("backtest", None)
+    watchrows = [{"name": ents[q]["ru"] or ents[q]["en"], "s": series_of(ser, q, end, 365)} for q in watch if q in ents and ser.get(q)]
+    data = {"generated": now().isoformat(), "end": end, "topics": rows, "niches": nic, "health": health, "ai": ai, "families": FAMILY, "watch": watchrows,
+            "nicheNames": {k: [v["name"], v["business"]] for k, v in cfg["niches"].items()}, "geoTotal": len(cfg["geos"]), "langTotal": len(cfg["wiki_langs"]),
+            "year": yr and {"end": yr["end"], "found": yr["found"], "rows": [{k: r[k] for k in ("label", "ru", "niche", "peak", "langs", "series")} for r in yr["biz"]]}, "backtest": bt}
+    SITE.mkdir(parents=True, exist_ok=True); js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    (SITE / "data.json").write_text(js, "utf-8")
+    (SITE / "index.html").write_text((ROOT / "web/template.html").read_text("utf-8").replace("/*DATA*/null", js.replace("</", "<\\/")), "utf-8")
+    log("сайт:", SITE / "index.html", f"{(SITE / 'index.html').stat().st_size // 1024} КБ")
