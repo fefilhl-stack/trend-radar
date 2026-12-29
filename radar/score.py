@@ -32,12 +32,17 @@ def classify(t, e, cfg):
     """Ниша по описанию Wikidata, названию и заголовкам (если включён ИИ — он уточняет)."""
     desc, name = norm((e or {}).get("desc", "")), norm(t["label"] + " " + (e or {}).get("en", ""))
     heads = " | ".join(norm(c) for m in t["mentions"][:40] for c in m.context[:2])
-    best, bs = "other", 0
+    best, bs, pos = "other", 0, {}
+    S = {}
     for k, n in cfg["niches"].items():
         s = 0
         for w in n["words"]:
             r = re.compile(r"\b" + re.escape(norm(w)) + r"(s|es)?\b")
+            if m := r.search(desc): pos[k] = min(pos.get(k, 999), m.start())
             s += 3 * bool(r.search(desc)) + 2 * bool(r.search(name)) + min(2, .5 * len(r.findall(heads)))
+        S[k] = s
+    if pos: S[min(pos, key=pos.get)] += 1.5           # «актриса и предприниматель» — это прежде всего актриса
+    for k, s in S.items():
         if s > bs: best, bs = k, s
     return best if bs >= 1 else "other"
 
