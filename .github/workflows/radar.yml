@@ -11,7 +11,7 @@ concurrency: {group: radar, cancel-in-progress: false}
 jobs:
   radar:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 100
     environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
     env:
       KIE_API_KEY: ${{ secrets.KIE_API_KEY }}
@@ -23,6 +23,7 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
+    defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -33,20 +34,18 @@ jobs:
         run: python tests/test_radar.py | grep -E "^✓"
       - name: Достать прошлое состояние
         run: |
-          if git fetch -q --depth 1 origin data 2>/dev/null; then git archive FETCH_HEAD state | tar x; ls -la state; else echo "первый запуск"; fi
-      - name: История за год и бэктест
-        run: |
-          if [ ! -f state/year.json.gz ] || [ ! -f state/backtest.json.gz ] || [ "${{ inputs.history }}" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u%H)" = "103" ]; }; then
-            python -m radar.history backtest year 2>&1 | tee history.log || echo "::warning::история не посчиталась"
-          fi
+          if git fetch -q --depth 1 origin data 2>/dev/null; then git archive FETCH_HEAD state | tar x; rm -f state/year.json.gz state/backtest.json.gz; ls -la state; else echo "первый запуск"; fi
       - name: Проход радара
         run: python -m radar.run 2>&1 | tee run.log
-      - name: Сохранить состояние (одна ревизия, без разрастания истории)
+      - name: Сохранить состояние
+        run: bash scripts/save.sh
+      - name: История за год и бэктест (первый раз, по кнопке и раз в неделю)
         run: |
-          mkdir -p /tmp/out && cp -r state site /tmp/out/ && cp ./*.log /tmp/out/ 2>/dev/null || true
-          cd /tmp/out && git init -q -b data && git config user.name trend-radar && git config user.email actions@users.noreply.github.com
-          git add -A && git commit -qm "Данные $(date -u +'%F %H:%M') UTC"
-          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+          if [ ! -f state/year_v2.json.gz ] || [ ! -f state/backtest_v2.json.gz ] || [ "${{ inputs.history }}" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u%H)" = "103" ]; }; then
+            timeout 25m python -m radar.history backtest 2>&1 | tee backtest.log || echo "::warning::бэктест не досчитался"; bash scripts/save.sh
+            timeout 50m python -m radar.history year 2>&1 | tee year.log || echo "::warning::год не досчитался"
+            python -m radar.run 2>&1 | tee run.log; bash scripts/save.sh
+          fi
       - name: Не дать GitHub усыпить расписание
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/radar.yml/enable" || true
       - uses: actions/upload-pages-artifact@v5

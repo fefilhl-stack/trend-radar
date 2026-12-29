@@ -74,10 +74,23 @@ def stocktwits(cfg):
     d = get_json("https://api.stocktwits.com/api/2/trending/symbols.json")
     out = []
     for s in d["symbols"][:30]:
-        name = re.sub(r"\b(Inc|Corp|Corporation|Ltd|Co|Holdings?|PLC|N\.?V|ADR|Ordinary Shares.*|Class [A-C]|L\.?P)\b\.?|[-,&]\s*$|,", " ", s["title"])
-        out.append(Mention("stocktwits", "money", re.sub(r"[\s-]+$", "", re.sub(r"\s+", " ", name)).strip(), now().isoformat(), "en", "", s.get("trending_score") or 1,
+        out.append(Mention("stocktwits", "money", _company(s["title"]), now().isoformat(), "en", "", s.get("trending_score") or 1,
                            f"https://stocktwits.com/symbol/{s['symbol']}", [f"{s['symbol']} stock: {s['title']}"]))
     return out
+
+def apewisdom(cfg):
+    """Акции, о которых заговорили на Reddit: упоминания за сутки против предыдущих суток."""
+    d = get_json("https://apewisdom.io/api/v1.0/filter/all-stocks/page/1"); out = []
+    for s in d["results"][:60]:
+        n, p = int(s["mentions"] or 0), int(s.get("mentions_24h_ago") or 0)
+        if n < 25 or n < 1.8 * max(p, 5): continue
+        out.append(Mention("apewisdom", "money", _company(html.unescape(s["name"])), now().isoformat(), "en", "", min(12, 3 + n / max(p, 5)),
+                           f"https://apewisdom.io/stocks/{s['ticker']}/", [f"{s['ticker']} ({html.unescape(s['name'])}): {n} упоминаний на Reddit за сутки, было {p}"]))
+    return out
+
+def _company(s):
+    s = re.sub(r"\b(Inc|Corp|Corporation|Ltd|Co|Company|Holdings?|Group|PLC|N\.?V|ADR|Ordinary Shares.*|Class [A-C]|L\.?P)\b\.?|,", " ", s)
+    return re.sub(r"[\s&-]+$", "", re.sub(r"\s+", " ", s)).strip()
 
 SPORT_SLUG = re.compile(r"\b(vs\.?|@)\b|^(nfl|nba|nhl|mlb|cfb|cbb|epl|ufc|atp|wta|cs2|lol|dota)", re.I)
 def polymarket(cfg):
@@ -122,7 +135,7 @@ def _gather(name, fn, items):
     return out
 
 ALL = dict(google_trends=google_trends, google_news=google_news, hacker_news=hacker_news, bluesky=bluesky, mastodon=mastodon,
-           stocktwits=stocktwits, polymarket=polymarket, coingecko=coingecko, github=github_repos, youtube=youtube)
+           apewisdom=apewisdom, stocktwits=stocktwits, polymarket=polymarket, coingecko=coingecko, github=github_repos, youtube=youtube)
 
 def collect(cfg):
     mentions, health = [], {}

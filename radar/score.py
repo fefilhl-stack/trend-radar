@@ -8,7 +8,7 @@ from .detect import multi, is_spike
 REGION = {**dict.fromkeys("US CA".split(), "Сев. Америка"), **dict.fromkeys("MX BR AR CO".split(), "Лат. Америка"),
     **dict.fromkeys("GB DE FR ES IT NL PL SE UA".split(), "Европа"), **dict.fromkeys("IN SG ID VN TH PH AU".split(), "Южная Азия и Океания"),
     **dict.fromkeys("JP KR TW".split(), "Восточная Азия"), **dict.fromkeys("TR IL SA EG NG ZA".split(), "Ближний Восток и Африка"), "KZ": "Центральная Азия"}
-FAMILY = {"search": "Поиск", "wiki": "Википедия", "news": "Новости", "social": "Соцсети", "tech": "Техсообщество", "money": "Деньги"}
+FAMILY = {"search": "Поиск", "wiki": "Википедия", "news": "Новости", "social": "Соцсети", "tech": "Техсообщество", "money": "Инвесторы и ставки"}
 ROUTINE = {"sport", "weather", "people", "culture", "politics"}
 clip = lambda v, a=0.0, b=1.0: max(a, min(b, v))
 
@@ -54,7 +54,9 @@ def score(t, series, end, cfg):
     n = len(f); cross = .5 * clip((n - 1) / 3) + .5 * clip(sum(f.values()) / 3)
     fresh = [m for m in t["mentions"] if datetime.fromisoformat(m.ts) > now() - timedelta(hours=30)]
     up = lambda r: 1 - math.exp(-math.log2(max(1, r)) / 2)
-    spike = max(up(a["ratio"]), .7 * up(a["best"])) if a else 0
+    # всплеск редкой статьи с 200 до 5 000 просмотров не равен всплеску до миллиона: учитываем массу внимания
+    mass = clip((math.log10(max(1, a["level"])) - 3.5) / 2.5) if a else 0
+    spike = max(up(a["ratio"]), .7 * up(a["best"])) * (.3 + .7 * mass) if a else 0
     direct = max(f.get("search", 0), .8 * f.get("social", 0), .8 * f.get("tech", 0))
     spike = max(spike, .85 * direct)
     accel = clip(a["accel"] / 2) if a else (.5 if fresh and len(fresh) >= .7 * len(t["mentions"]) else .15)
@@ -63,6 +65,7 @@ def score(t, series, end, cfg):
     early = 1.0 if ({"tech", "money", "social"} & set(f)) and len(sgeos) < 4 else 0.0
     S = dict(spike=spike, cross=cross, breadth=.6 * max(geo, lang) + .4 * min(geo, lang), accel=accel, persist=clip(days / 5), geo=geo, lang=lang, early=early)
     H = 100 * sum(W["hype"][k] * S[k] for k in W["hype"]); G = 100 * sum(W["global"][k] * S[k] for k in W["global"])
+    if n == 1 and len(langs) <= 2 and len(geos) <= 2: H *= .6
     if t.get("seasonal"): G *= V["seasonal_penalty"]; H *= .6
     elif t["niche"] in ROUTINE or t.get("died"): G *= V["routine_penalty"]
     phase = a["phase"] if a else "взлёт" if accel >= .5 else "идёт"
@@ -78,9 +81,10 @@ def verdict(t, V, a, cfg):
     if t.get("seasonal"): return "calendar"
     if not f: return "quiet"
     if t["phase"] == "затухает" and "search" not in f: return "fading"
+    if f == {"news"}: return "news"                # пишут, но люди не ищут: это ещё не хайп
     gl, ca = V["global"], V["candidate"]
     if t["glob"] >= gl["score"] and len(f) >= gl["families"] and (g >= gl["geos"] or l >= gl["langs"]): return "global"
-    if t["glob"] >= ca["score"] and len(f) >= ca["families"] and (g >= ca["geos"] or l >= ca["langs"]) and t["phase"] != "затухает": return "candidate"
+    if t["glob"] >= ca["score"] and (len(f) >= ca["families"] or l >= gl["langs"]) and (g >= ca["geos"] or l >= ca["langs"]) and t["phase"] != "затухает": return "candidate"
     if f <= {"tech", "money"}: return "niche"
-    if f == {"news"}: return "news"                # пишут, но люди не ищут: это ещё не хайп
+
     return "local"

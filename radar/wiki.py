@@ -104,17 +104,33 @@ def describe(qids, langs):
     out = {}
     def one(chunk):
         j = get_json("https://www.wikidata.org/w/api.php", params={"action": "wbgetentities", "format": "json", "ids": "|".join(chunk),
-            "props": "labels|descriptions|sitelinks|claims", "languages": "en|ru|kk", "sitefilter": "|".join(l + "wiki" for l in {*langs, "en"})}, timeout=60)
+            "props": "labels|descriptions|sitelinks|claims", "languages": "en|ru|mul", "sitefilter": "|".join(l + "wiki" for l in {*langs, "en"})}, timeout=60)
         for q, e in (j.get("entities") or {}).items():
             cl = e.get("claims", {})
             def ids(p): return [c["mainsnak"]["datavalue"]["value"]["id"] for c in cl.get(p, []) if c["mainsnak"].get("datavalue")]
             died = [c["mainsnak"]["datavalue"]["value"]["time"][1:11] for c in cl.get("P570", []) if c["mainsnak"].get("datavalue")]
-            out[q] = {"en": e.get("labels", {}).get("en", {}).get("value", ""), "ru": e.get("labels", {}).get("ru", {}).get("value", ""),
+            lb = {k: v["value"] for k, v in e.get("labels", {}).items()}; sl = {k[:-4]: v["title"] for k, v in e.get("sitelinks", {}).items() if k.endswith("wiki")}
+            clean = lambda s: re.sub(r"\s*[(（].*?[)）]$", "", s)      # у многих персон имя лежит только в «mul» (общее для всех языков)
+            out[q] = {"en": lb.get("en") or lb.get("mul") or clean(sl.get("en") or next(iter(sl.values()), "")), "ru": lb.get("ru") or clean(sl.get("ru", "")),
                       "desc": e.get("descriptions", {}).get("en", {}).get("value", ""), "types": ids("P31"), "died": died[0] if died else "",
-                      "links": {k[:-4]: v["title"] for k, v in e.get("sitelinks", {}).items() if k.endswith("wiki")}}
+                      "links": sl}
     qs = list(dict.fromkeys(qids))
     for _, r in pmap(one, [qs[i:i + 25] for i in range(0, len(qs), 25)], 3):
         if isinstance(r, Exception): log("wikidata", r)
+    return out
+
+def link_graph(titles):
+    """Кто на кого ссылается среди кандидатов (en-вики). Взаимная ссылка + одновременный всплеск = один сюжет."""
+    ts = list(dict.fromkeys(titles)); parts = [ts[i:i + 50] for i in range(0, len(ts), 50)]; out = defaultdict(set)
+    def one(ab):
+        cont = {}
+        for _ in range(6):
+            j = api("en", titles="|".join(ab[0]), prop="links", pltitles="|".join(ab[1]), pllimit="max", plnamespace=0, **cont)
+            for p in j.get("query", {}).get("pages", []): out[p["title"]] |= {x["title"] for x in p.get("links", [])}
+            if "continue" not in j: break
+            cont = j["continue"]
+    for _, r in pmap(one, [(a, b) for a in parts for b in parts], 3):
+        if isinstance(r, Exception): log("граф ссылок", r)
     return out
 
 def pageviews(lang, title, start, end):
@@ -126,6 +142,7 @@ def load_series(ents, store, end, history_days, langs):
     """Дотягивает дневные просмотры для QID во всех языках. store[qid][lang] = {day: views} (инкрементально)."""
     jobs, first = [], day(parse_day(end) - timedelta(days=history_days - 1))
     for q, e in ents.items():
+        for l in [l for l in store.get(q, {}) if l not in langs]: del store[q][l]
         for l, t in e["links"].items():
             if l not in langs: continue
             have = store.setdefault(q, {}).setdefault(l, {})

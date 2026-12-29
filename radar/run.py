@@ -51,14 +51,14 @@ def main():
     tp.link_queries(ms, qcache)
     base = baskets(cfg, st); keep = set(base.values())
     qids = {c[4] for c in cand} | {m.qid for m in ms if m.qid} | keep
-    stale = [q for q in qids if q and (q not in ents or ents[q].get("t", "") < day(now() - timedelta(days=21)))]
-    for q, v in wiki.describe(stale, cfg["wiki_langs"]).items(): ents[q] = {**v, "t": day(now()), "keep": q in keep}
+    stale = [q for q in qids if q and (q not in ents or ents[q].get("v") != 2 or ents[q].get("t", "") < day(now() - timedelta(days=21)))]
+    for q, v in wiki.describe(stale, cfg["wiki_langs"]).items(): ents[q] = {**v, "v": 2, "t": day(now()), "keep": q in keep}
     T = tp.build(ms, cand, ents)
     # кому тянем годовую историю
     pri = sorted((t for t in T.values() if t["qid"] in ents), key=lambda t: -(len({m.geo or m.source for m in t["mentions"]}) * 2 + t["wiki_langs"] * 1.5 + min(6, t["wiki_ratio"])))
     want = {t["qid"] for t in pri[: cfg["detect"]["max_topics"]]} | (keep & set(ents))
     want |= {q for q, h in st.get("topics", {}).items() if q in ents and h.get("last", "") >= day(now() - timedelta(days=10))}
-    wiki.load_series({q: ents[q] for q in want}, ser, end, cfg["detect"]["history_days"], set(cfg["wiki_langs"]))
+    wiki.load_series({q: ents[q] for q in want}, ser, end, cfg["detect"]["history_days"], set(cfg["series_langs"]))
     for q in [q for q in ser if q not in want]: del ser[q]
     # оценка
     out = []
@@ -88,17 +88,24 @@ def main():
         if r: t["seasonal"] = True; sc.score(t, ser[t["qid"]], end, cfg)
     st["season"] = season
     # один сюжет — одна тема
-    par = tp.relate([t for t in out if t["mentions"]]); idx = {t["id"]: t for t in out}
+    par = tp.stories(out, ents, tp.relate([t for t in out if t["mentions"]])); idx = {t["id"]: t for t in out}
     for t in out: t["headlines"] = heads(t)
     out.sort(key=lambda t: -t["hype"])
     ai = llm.enrich([t for t in out if t["id"] not in par and t["verdict"] != "quiet"], cfg, st.setdefault("ai", {}))
     for t in out:
         if (a := t.get("ai")) and a["merge"] in idx and a["merge"] not in par and par.get(a["merge"]) != t["id"] and not any(p == t["id"] for p in par.values()): par[t["id"]] = a["merge"]
+    for c in list(par):                                   # лидер лидера: сводим к корню
+        r, seen = par[c], {c}
+        while r in par and r not in seen: seen.add(r); r = par[r]
+        par[c] = r
+    vote = {}
     for c, p in par.items():
-        a, b = idx[p], idx[c]; a.setdefault("related", []).append(b["label"])
+        a, b = idx[p], idx[c]; v = vote.setdefault(p, {a["niche"]: 2 * a["hype"]}); v[b["niche"]] = v.get(b["niche"], 0) + b["hype"] 
+        a.setdefault("related", []).append((b["hype"], b["ru"] or b["label"]))
         known = {id(m) for m in a["mentions"]}; a["mentions"] += [m for m in b["mentions"] if id(m) not in known]
     for p in set(par.values()) - set(par):
-        t = idx[p]; sc.score(t, ser.get(t["qid"]), end, cfg); t["headlines"] = heads(t)
+        t = idx[p]; t["niche"] = max((k for k in vote[p] if k != "other"), key=vote[p].get, default="other")
+        t["related"] = [n for _, n in sorted(t["related"], reverse=True)]; sc.score(t, ser.get(t["qid"]), end, cfg); t["headlines"] = heads(t)
     out = [t for t in out if t["id"] not in par and t["verdict"] != "quiet"]
     for t in out:
         a = t.get("ai") or {}

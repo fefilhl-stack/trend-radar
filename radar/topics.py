@@ -1,7 +1,7 @@
 """Из потока упоминаний — темы: привязка к сущностям, склейка языков и стран, кластеризация заголовков."""
 from __future__ import annotations
 import math, re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from .common import Mention, norm, tokens, is_cjk, pmap, log
 from . import wiki
 
@@ -40,13 +40,16 @@ def link_queries(mentions, cache):
 
 class Aliases:
     """Поиск известных сущностей внутри заголовков."""
-    def __init__(self): self.idx, self.cjk = defaultdict(list), []
-    def add(self, alias, qid):
-        a = norm(re.sub(r"\s*[(（].*?[)）]", "", alias))
+    def __init__(self): self.idx, self.cjk, self.exact = defaultdict(list), [], []
+    def add(self, alias, qid, hot=False):
+        """hot — тема сейчас горит в нескольких языках: тогда разрешаем и короткие, и обиходные имена (Cuba, Kuba, 古巴),
+        но только точным совпадением с учётом заглавной буквы."""
+        raw = re.sub(r"\s*[(（].*?[)）]", "", alias).strip(); a = norm(raw)
         if is_cjk(a):
-            if len(a) >= 3: self.cjk.append((a, qid))
+            if len(a) >= (2 if hot else 3): self.cjk.append((a, qid))
             return
         w = a.split()
+        if hot and len(a) >= 4 and len(w) == 1 and raw[:1].isupper() and (a in COMMON or len(a) < 5): self.exact.append((re.compile(r"(?<!\w)" + re.escape(raw) + r"(?!\w)"), qid)); return
         if not w or len(a) < 4 or a in COMMON or all(x in COMMON for x in w) or a.isdigit(): return
         if len(w) == 1 and len(a) < 5 and not alias.isupper(): return
         self.idx[w[0]].append((w, qid))
@@ -58,6 +61,8 @@ class Aliases:
         if is_cjk(n):
             for a, q in self.cjk:
                 if a in n: hits[q] = max(hits.get(q, 0), 2)
+        for r, q in self.exact:
+            if r.search(text): hits[q] = max(hits.get(q, 0), 1)
         return set(hits)
 
 def new_topic(tid, label=""): return {"id": tid, "qid": tid if re.match(r"Q\d+$", tid) else "", "label": label, "mentions": [], "wiki_ratio": 0, "wiki_langs": 0}
@@ -83,18 +88,22 @@ def build(mentions, cand, ents):
     for tid, t in T.items():
         for m in t["mentions"]:
             for c in m.context: by_news.setdefault(norm(c), tid)
-    for g in groups:
-        tid = next((by_news[n] for n in g["nk"] if n in by_news), None) or "t:" + norm(g["ms"][0].title)
-        topic(tid, g["ms"][0].title)["mentions"] += g["ms"]
     # заголовки → известные сущности
     A = Aliases()
     for q in T:
         if e := ents.get(q):
-            for a in {e["en"], e["ru"], *e["links"].values()} - {""}: A.add(a, q)
+            hot = T[q]["wiki_langs"] >= 3
+            for a in {e["en"], e["ru"], *e["links"].values()} - {""}: A.add(a, q, hot)
         for m in T[q]["mentions"]:
             if q.startswith("Q"): A.add(strip_suffix(m.title), q)
     for q, e in ents.items():
         if q not in T and e.get("keep"): A.add(e["en"], q)
+    for g in groups:
+        tid = next((by_news[n] for n in g["nk"] if n in by_news), None)
+        if not tid:                                       # о ком говорят новости этого запроса?
+            c = Counter(q for m in g["ms"] for x in {*m.context, m.title} for q in A.find(x)); n = len({norm(x) for m in g["ms"] for x in m.context})
+            if c and n >= 2 and c.most_common(1)[0][1] >= .6 * n: tid = c.most_common(1)[0][0]
+        topic(tid or "t:" + norm(g["ms"][0].title), g["ms"][0].title)["mentions"] += g["ms"]
     rest = []
     for m in mentions:
         if m.kind == "entity": continue
@@ -136,5 +145,24 @@ def relate(topics):
         for p in order[:i]:
             if p["id"] in parent: continue
             b = H[p["id"]]; k = len(a & b)
-            if k >= 2 and k / max(1, min(len(a), len(b))) >= .6: parent[t["id"]] = p["id"]; break
+            if k >= 3 and k / max(1, min(len(a), len(b))) >= .6: parent[t["id"]] = p["id"]; break
     return parent
+
+def stories(topics, ents, par):
+    """Сюжеты: темы, которые вспыхнули одновременно и взаимно ссылаются друг на друга в Википедии."""
+    hot = [t for t in topics if t["id"] not in par and (t.get("anomaly") or {}).get("ratio", 0) >= 2 and t["phase"] != "норма" and not t.get("seasonal") and ents.get(t["qid"], {}).get("links", {}).get("en")][:200]
+    if len(hot) < 2: return par
+    en = {t["id"]: ents[t["qid"]]["links"]["en"] for t in hot}; G = wiki.link_graph(en.values()); by = {t["id"]: t for t in hot}
+    nb = {a: {b for b in en if b != a and en[b] in G.get(en[a], ()) and en[a] in G.get(en[b], ())} for a in en}
+    order = sorted(hot, key=lambda t: -t["hype"] * (1 + .12 * min(12, len(nb[t["id"]]))))
+    lead = set()
+    for t in order:
+        if t["id"] in par: continue
+        lead.add(t["id"])
+        for b in nb[t["id"]]:                             # «звезда», без цепочек: участник обязан ссылаться именно на лидера
+            m = by[b]
+            if b in par or b in lead: continue
+            if m["anomaly"]["ratio"] < 4 and len(m["families"]) >= 3: continue            # самостоятельная большая тема (например, политик, о котором пишут всегда)
+            if {t["phase"], m["phase"]} == {"взлёт", "затухает"} and len(nb[b]) < 3: continue
+            par[b] = t["id"]
+    return par

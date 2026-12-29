@@ -25,6 +25,12 @@ def test_accept():
     assert accept("павлодар марафон", "Павлодарский марафон")
     assert not accept("lions vs seahawks", "Detroit Lions") and not accept("snowfall", "Snow")
 
+def test_aliases():
+    from radar.topics import Aliases
+    A = Aliases(); A.add("Cuba", "Q241", hot=True); A.add("Gold", "Q897"); A.add("Nvidia", "Q182477"); A.add("古巴", "Q241", hot=True)
+    assert A.find("US strikes Cuba overnight") == {"Q241"} and A.find("美国袭击古巴") == {"Q241"}
+    assert not A.find("cuba libre recipe") and not A.find("Team USA wins Gold medal") and A.find("NVIDIA shares jump") == {"Q182477"}
+
 def test_pipeline():
     run.main(); d = json.loads((Path(TMP) / "site/data.json").read_text()); T = {t["label"]: t for t in d["topics"]}
     ql = T["Quantum Loom"]
@@ -33,6 +39,7 @@ def test_pipeline():
     assert T["Pavlodar Marathon"]["verdict"] == "local" and T["Pavlodar Marathon"]["in_home"]
     assert T["Winter Feast"]["verdict"] == "calendar"              # ежегодный праздник не выдаём за хайп
     assert T["Helio Chips"]["verdict"] == "candidate" and T["Helio Chips"]["niche"] == "chips"
+    assert any("Helio Founder" in r for r in T["Helio Chips"]["rel"]) and "Helio Founder" not in T     # один сюжет — одна строка
     assert T["Old News Corp"]["verdict"] == "fading"
     assert "Steady Bank" not in T                                  # нет всплеска — нет темы
     assert T["Rovers FC"]["niche"] == "sport"

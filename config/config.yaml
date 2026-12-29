@@ -19,7 +19,8 @@ news_geos:                       # Google News: заголовки дня
   KR: ko
   TR: tr
   PL: pl
-wiki_langs: [en, de, fr, es, ja, ru, it, pt, zh, ar, pl, tr, nl, ko, uk, id, vi, fa]
+wiki_langs: [en, de, fr, es, ja, ru, it, pt, zh, ar, pl, tr, nl, ko, uk, id, vi, fa]   # где ищем всплески
+series_langs: [en, de, fr, es, ja, ru, it, pt, zh, ar, pl, tr]                            # где считаем историю и языковую широту
 
 # ── Порог аномалии ─────────────────────────────────────────────────────────
 detect:
