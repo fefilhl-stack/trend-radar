@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Радар хайпа</title>
+<meta name="claude:search" content="Радар трендов: дашборд, который показывает, какие темы сейчас на глобальном хайпе и какие могут им стать. Список тем с индексом хайпа и глобальности, волны внимания по темам за год, жар ниш и проверка на истории. Похоже на Google Trends и Exploding Topics.">
 <style>
 :root{color-scheme:light;--bg:#f7f8f6;--panel:#fff;--ink:#16201f;--ink2:#55625f;--ink3:#66716e;--line:#dfe4e1;--grid:#e8ece9;
 --lo:#7fbcb4;--mid:#f0b548;--hi:#e2492f;--stroke:#33403d;--accent:#0b6e66;--chip:#eef2ef;--bar:#2f8f86}
@@ -36,7 +37,7 @@ summary::-webkit-details-marker{display:none}details.t summary:hover{background:
 .chart svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{fill:var(--ink);font-family:inherit}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:7px 10px;border-radius:8px;max-width:240px;opacity:0;transition:opacity .1s;z-index:3}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px}th{text-align:left;font-weight:600;color:var(--ink2);font-size:13px}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
-td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}.foot{color:var(--ink2);font-size:14px}.empty{padding:26px 4px;color:var(--ink2)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}.foot{color:var(--ink2);font-size:14px}.more{padding:14px 0}.more button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14.5px;border-radius:9px;padding:9px 15px;cursor:pointer}.empty{padding:26px 4px;color:var(--ink2)}
 .health{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);padding:0;list-style:none;margin:0 0 14px}
 @media(max-width:720px){main{padding:24px 16px 60px}details.t summary{grid-template-columns:22px minmax(0,1fr) 54px;gap:10px}.sp,.gl{display:none}.body{grid-template-columns:1fr;padding-left:32px;gap:18px}.chart{padding:12px 6px 6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -74,7 +75,8 @@ function body(t){const g=E('div',{class:'sg'}),m=(l,v)=>g.append(E('span',{},l),
  const ul=E('ul',{},...t.links.map(l=>E('li',{},E('a',{href:safe(l[1]),target:'_blank',rel:'noopener'},l[0]),' ',E('span',{},(SRC[l[2]]||l[2])+(l[3]?', '+RN.of(l[3]):'')))));
  return E('div',{class:'body'},E('div',{},E('h3',{},'Почему такая оценка'),g,src,geo,kz),E('div',{},E('h3',{},t.links.length?'Что пишут':'Заголовков пока нет'),ul,t.rel.length?E('div',{class:'meta',style:'margin-top:8px'},'В том же сюжете: '+t.rel.join(', ')+'.'):null))}
 function list(){let r=D.topics.filter(t=>st.scope=='all'||biz(t));if(st.kind=='global')r=r.filter(t=>t.verdict=='global'||t.verdict=='candidate');else r=r.filter(t=>st.scope=='all'||t.verdict!='calendar');
- $('#list').replaceChildren(...(r.length?r.slice(0,25).map(row):[E('div',{class:'empty'},'Сейчас нет тем, которые проходят порог глобальности. Посмотрите все сигналы или вернитесь после следующего запуска.')]))}
+ const lim=st.more?60:25,cut=st.more?0:20,sh=r.filter(t=>t.hype>=cut).slice(0,lim),rest=Math.min(60,r.length)-sh.length;
+ $('#list').replaceChildren(...(sh.length?sh.map(row):[E('div',{class:'empty'},'Сейчас нет тем, которые проходят порог глобальности. Посмотрите все сигналы или вернитесь после следующего запуска.')]),rest>0&&!st.more?E('div',{class:'more'},E('button',{type:'button',onclick:()=>{st.more=1;list()}},`Показать ещё ${rest} ${pl(rest,'слабый сигнал','слабых сигнала','слабых сигналов')}`)):'')}
 function ridge(el,rows,end,o){el.querySelector('svg')?.remove();el.querySelector('.tip')?.remove();const W=Math.max(320,el.clientWidth-(innerWidth<720?14:30)),nar=W<620,L=nar?112:206,R=6,gap=nar?25:29,amp=gap*2.35,top=amp+22,n=rows[0].s.length,H=top+gap*(rows.length-1)+30,X=i=>L+i/(n-1)*(W-L-R),svg=S('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label});
  const d0=addD(end,-(n-1));for(let i=0;i<n;i++){const d=new Date(+d0+i*864e5);if(d.getUTCDate()==1){svg.append(S('line',{x1:X(i),x2:X(i),y1:16,y2:H-22,stroke:'var(--grid)'}));if(X(i)<W-26){const lab=nar&&n>200&&d.getUTCMonth()%2?null:M[d.getUTCMonth()];if(lab)for(const y of [11,H-7])svg.append(S('text',{x:X(i)+4,y,'font-size':12,style:'fill:var(--ink3)'},lab))}}}
  const k=n>200?7:3;rows.forEach((r,j)=>{const y=top+j*gap,x=r.s.map((_,i)=>{const a=Math.max(0,i-(k>>1)),b=Math.min(n,i+(k>>1)+1);let q=0;for(let z=a;z<b;z++)q+=r.s[z];return q/(b-a)}),m=Math.max(...x)||1;r.m=x;r.mx=m;const lo=o.floor?Math.min(...x)*.97:0;

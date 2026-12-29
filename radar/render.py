@@ -23,7 +23,7 @@ def write(out, nic, ser, ents, health, st, end, ai, cfg):
         rows.append({k: t[k] for k in ("id", "name", "label", "niche", "hype", "glob", "verdict", "phase", "signals", "families", "geos", "langs", "in_home", "why")} | {
             "desc": t["desc"], "a": t["anomaly"], "links": links, "rel": t.get("related", [])[:6], "first": t.get("first", day(now())), "seasonal": bool(t.get("seasonal")),
             "hist": [[d, *v[:2]] for d, v in sorted(H.get(t["id"], {}).get("hist", {}).items())[-30:]], "s": series_of(ser, t["qid"], end, 120)})
-    yr = load_state("year_v2", None); bt = load_state("backtest_v2", None)
+    yr = load_state("year_v3", None); bt = load_state("backtest_v2", None)
     watchrows = [{"name": ents[q]["ru"] or ents[q]["en"], "s": series_of(ser, q, end, 365)} for q in watch if q in ents and ser.get(q)]
     data = {"generated": now().isoformat(), "end": end, "topics": rows, "niches": nic, "health": health, "ai": ai, "families": FAMILY, "watch": watchrows,
             "nicheNames": {k: [v["name"], v["business"]] for k, v in cfg["niches"].items()}, "geoTotal": len(cfg["geos"]), "langTotal": len(cfg["wiki_langs"]),

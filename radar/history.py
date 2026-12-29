@@ -99,7 +99,16 @@ def year(cfg, langs=("en", "de", "fr", "es", "ja", "ru", "it", "pt"), n_days=360
         ni = classify({"label": e["en"], "mentions": []}, e, cfg)
         rows.append({"qid": q, "label": e["en"], "ru": e["ru"], "desc": e["desc"], "niche": ni, "peak": days[i], "langs": n, "views": round(w), "ratio": round(r, 1), "died": e["died"][:4] == days[i][:4], "yearly": bool(re.search(r"day of the year|holiday|festival|annual|observance|astronomical|meteor shower", e["desc"], re.I))})
     rows.sort(key=lambda r: -r["views"]); top100 = [r for r in rows if r["langs"] >= 3][:100]
-    biz = [r for r in rows if cfg["niches"][r["niche"]]["business"] and not r["yearly"]][:keep + 40]
+    # страны на чемпионате мира — не геополитика; нарицательные слова из одного языка — случайность; каждой нише своя квота
+    country = re.compile(r"\b(country|sovereign state|island state|constituent country|republic) (in|comprising|of|on)\b|overseas|^(island )?(country|state)\b", re.I)
+    old = re.compile(r"\b(1[0-9]{3}|200\d|201\d)\b.*(attack|war|conflict|hijack|invasion|crash)|(attack|war|conflict|hijack|invasion|crash).*\b(1[0-9]{3}|200\d|201\d)\b", re.I)
+    pool = [r for r in rows if cfg["niches"][r["niche"]]["business"] and not r["yearly"] and not country.search(r["desc"]) and not old.search(r["desc"])
+            and not (r["langs"] == 1 and r["label"] == r["label"].lower()) and not (r["niche"] == "geopolitics" and r["langs"] < 3)]
+    quota, biz = defaultdict(int), []
+    for r in pool:
+        quota[r["niche"]] += 1
+        if quota[r["niche"]] <= (7 if r["niche"] in ("geopolitics", "science", "health") else 14): biz.append(r)
+    biz = biz[:keep + 50]
     store = {}; wiki.load_series({r["qid"]: E[r["qid"]] for r in biz}, store, end, 365, set(langs))
     ds = days_back(end, 365); good = []
     for r in biz:
@@ -108,7 +117,7 @@ def year(cfg, langs=("en", "de", "fr", "es", "ja", "ru", "it", "pt"), n_days=360
         if max(r["series"]) >= 4 * m: good.append(r)
     good = good[:keep]
     # категории собственных аномалий: сколько тем ниши вспыхивало каждый месяц
-    save_state("year_v2", {"end": end, "found": len(glob), "biz": good, "all": top100})
+    save_state("year_v3", {"end": end, "found": len(glob), "biz": good, "all": top100, "pool": pool[:400]})
     for r in good: log(r["peak"], r["label"], "|", r["niche"], "| языков", r["langs"], "| просмотров", r["views"])
     return good
 

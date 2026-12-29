@@ -68,8 +68,8 @@ def score(t, series, end, cfg):
     if n == 1 and len(langs) <= 2 and len(geos) <= 2: H *= .6
     if t.get("seasonal"): G *= V["seasonal_penalty"]; H *= .6
     elif t["niche"] in ROUTINE or t.get("died"): G *= V["routine_penalty"]
-    phase = a["phase"] if a else "взлёт" if accel >= .5 else "идёт"
-    if phase == "норма" and "search" in f: phase = "взлёт" if fresh else "идёт"       # поиск опережает Википедию на сутки
+    phase = a["phase"] if a else "новый сигнал" if accel >= .5 else "держится"
+    if phase == "норма" and "search" in f: phase = "новый сигнал" if fresh else "держится"       # поиск опережает Википедию на сутки
     t.update(hype=round(H, 1), glob=round(G, 1), signals={k: round(v, 3) for k, v in S.items()}, families=f, geos=geos, regions=sorted(regions), langs=langs,
              anomaly=a and {k: a[k] for k in ("z", "ratio", "accel", "days", "phase", "level", "base", "tracked")}, phase=phase, days=days,
              in_home=cfg["home_geo"] in sgeos)

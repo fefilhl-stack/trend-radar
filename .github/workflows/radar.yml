@@ -34,15 +34,15 @@ jobs:
         run: python tests/test_radar.py | grep -E "^✓"
       - name: Достать прошлое состояние
         run: |
-          if git fetch -q --depth 1 origin data 2>/dev/null; then git archive FETCH_HEAD state | tar x; rm -f state/year.json.gz state/backtest.json.gz; ls -la state; else echo "первый запуск"; fi
+          if git fetch -q --depth 1 origin data 2>/dev/null; then git archive FETCH_HEAD state | tar x; rm -f state/year.json.gz state/year_v2.json.gz state/backtest.json.gz; ls -la state; else echo "первый запуск"; fi
       - name: Проход радара
         run: python -m radar.run 2>&1 | tee run.log
       - name: Сохранить состояние
         run: bash scripts/save.sh
       - name: История за год и бэктест (первый раз, по кнопке и раз в неделю)
         run: |
-          if [ ! -f state/year_v2.json.gz ] || [ ! -f state/backtest_v2.json.gz ] || [ "${{ inputs.history }}" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u%H)" = "103" ]; }; then
-            timeout 25m python -m radar.history backtest 2>&1 | tee backtest.log || echo "::warning::бэктест не досчитался"; bash scripts/save.sh
+          if [ ! -f state/year_v3.json.gz ] || [ "${{ inputs.history }}" = "true" ] || { [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u%H)" = "103" ]; }; then
+            if [ ! -f state/backtest_v2.json.gz ] || [ "${{ inputs.history }}" = "true" ]; then timeout 25m python -m radar.history backtest 2>&1 | tee backtest.log || echo "::warning::бэктест не досчитался"; bash scripts/save.sh; fi
             timeout 50m python -m radar.history year 2>&1 | tee year.log || echo "::warning::год не досчитался"
             python -m radar.run 2>&1 | tee run.log; bash scripts/save.sh
           fi
