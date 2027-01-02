@@ -1,0 +1,31 @@
+[10:28:25] google_trends {'ok': True, 'n': 320, 'note': ''}
+[10:28:25] google_news {'ok': True, 'n': 480, 'note': ''}
+[10:28:25] hacker_news {'ok': True, 'n': 100, 'note': ''}
+[10:28:25] bluesky {'ok': True, 'n': 25, 'note': ''}
+[10:28:25] mastodon {'ok': True, 'n': 10, 'note': ''}
+[10:28:25] apewisdom {'ok': True, 'n': 0, 'note': ''}
+[10:28:25] polymarket {'ok': True, 'n': 43, 'note': ''}
+[10:28:25] coingecko {'ok': True, 'n': 15, 'note': ''}
+[10:28:25] github {'ok': True, 'n': 30, 'note': ''}
+[10:28:25] youtube {'ok': None, 'n': 0, 'note': 'нет ключа YOUTUBE_API_KEY'}
+[10:28:31] wikipedia {'ok': True, 'n': 700, 'note': 'данные за 2027-01-01'}
+[10:30:01] привязка запросов: 296, сбоев 0
+[10:30:08] wiki series: 7635 запросов
+[11:06:13] wiki series: сбоев 346
+[11:07:01] темы: 1926 | ИИ: выключен (нет ключа) | алерты: 26 готово, Telegram не подключён
+[11:07:01]    83.0  87.2 global    calendar   2027                                         стран 13 языков 12 ['news', 'search', 'wiki']
+[11:07:01]    77.5  80.0 global    geopolitics Cuba                                         стран 17 языков 11 ['money', 'news', 'search', 'social', 'wiki']
+[11:07:01]    76.6  84.0 global    consumer   Gucci                                        стран 12 языков 8 ['news', 'search', 'social', 'wiki']
+[11:07:01]    73.0  48.5 candidate calendar   Tugan Sokhiev                                стран 1 языков 9 ['search', 'wiki']
+[11:07:01]    72.5  63.1 global    culture    Harry Potter                                 стран 8 языков 9 ['news', 'search', 'social', 'wiki']
+[11:07:01]    71.9  43.1 candidate people     Mary Bell                                    стран 3 языков 10 ['news', 'search', 'wiki']
+[11:07:01]    69.7  50.5 candidate sport      Arthur Sales                                 стран 7 языков 5 ['news', 'search', 'wiki']
+[11:07:01]    66.0  36.7 local     culture    Peter Walker                                 стран 5 языков 1 ['news', 'search', 'wiki']
+[11:07:01]    64.0  41.2 candidate other      deaths in 2027                               стран 0 языков 10 ['wiki']
+[11:07:01]    61.7  47.0 candidate sport      Notre Dame Fighting Irish football           стран 4 языков 2 ['money', 'news', 'search', 'wiki']
+[11:07:01]    61.2  38.1 candidate sport      JJ Gabriel                                   стран 4 языков 2 ['news', 'search', 'wiki']
+[11:07:01]    60.4  28.9 local     sport      Bengals–Ravens rivalry                       стран 4 языков 0 ['search', 'wiki']
+[11:07:01]    59.0  44.3 candidate sport      Belinda Bencic                               стран 4 языков 4 ['news', 'search', 'wiki']
+[11:07:01]    58.6  59.2 global    weather    Kashmir                                      стран 9 языков 10 ['news', 'search', 'wiki']
+[11:07:01]    58.1  36.5 candidate other      António Damásio                              стран 1 языков 8 ['search', 'wiki']
+[11:07:01] сайт: /home/runner/work/trend-radar/trend-radar/site/index.html 410 КБ
